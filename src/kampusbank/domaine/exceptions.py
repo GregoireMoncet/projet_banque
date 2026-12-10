@@ -36,3 +36,9 @@ class MontantInvalideError(ValidationError):
 class ConfigurationError(KampusBankError):
     def __init__(self, message: str = "Configuration invalide"):
         super().__init__(message)
+class ChampObligatoireError(ValidationError):
+    def __init__(self, message: str = "Champ obligatoire manquant"):
+        super().__init__(message)
+class DateInvalideError(ValidationError):
+    def __init__(self, message: str = "Date invalide"):
+        super().__init__(message)

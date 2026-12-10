@@ -47,28 +47,29 @@ class AuthService:
         Lève une ValidationError si un champ est invalide (RG14 à RG16)
         et EmailDejaUtiliseError si l'email existe déjà (RG14).
         """
-        email = self._normaliser_email(email)
-
-        # 1. Validation centralisée (EC5)
-        validation.valider_email(email)
-        validation.valider_telephone(telephone)
-        validation.valider_mot_de_passe(mot_de_passe)
-
-        # 2. Unicité de l'email (RG14)
-        if self._depot.trouver_user_par_email(email) is not None:
-            raise EmailDejaUtiliseError()
-
-        # 3. Hachage du mot de passe (RG1) puis enregistrement
-        utilisateur = User(  # id = 0 : le dépôt attribue le véritable identifiant
-            nom=nom.strip(),
-            prenom=prenom.strip(),
-            email=email,
-            telephone=telephone,
-            adresse=adresse.strip(),
-            date_naissance=date_naissance,
-            mot_de_passe_hash=hachage.hacher(mot_de_passe),
+        return self._creer_utilisateur(
+            nom, prenom, email, telephone, adresse, date_naissance, mot_de_passe,
+            admin=False,
         )
-        return self._depot.ajouter_user(utilisateur)
+
+    def creer_admin_si_absent(
+        self,
+        nom: str,
+        prenom: str,
+        email: str,
+        telephone: str,
+        adresse: str,
+        date_naissance: date,
+        mot_de_passe: str,
+    ) -> User:
+        """Crée l'administrateur initial au premier lancement ; le renvoie s'il existe déjà."""
+        existant = self._depot.trouver_user_par_email(self._normaliser_email(email))
+        if existant is not None:
+            return existant
+        return self._creer_utilisateur(
+            nom, prenom, email, telephone, adresse, date_naissance, mot_de_passe,
+            admin=True,
+        )
 
     def connecter(self, email: str, mot_de_passe: str) -> User:
         """Authentifie l'utilisateur et ouvre la session.
@@ -105,6 +106,46 @@ class AuthService:
     def deconnecter(self) -> None:
         """Ferme la session courante."""
         self._session.fermer()
+
+    def _creer_utilisateur(
+        self,
+        nom: str,
+        prenom: str,
+        email: str,
+        telephone: str,
+        adresse: str,
+        date_naissance: date,
+        mot_de_passe: str,
+        admin: bool,
+    ) -> User:
+        """Valide, hache le mot de passe puis enregistre un nouvel utilisateur."""
+        email = self._normaliser_email(email)
+
+        # 1. Validation centralisée (EC5)
+        validation.valider_obligatoire(nom, "Nom")
+        validation.valider_obligatoire(prenom, "Prénom")
+        validation.valider_obligatoire(adresse, "Adresse")
+        validation.valider_email(email)
+        validation.valider_telephone(telephone)
+        validation.valider_date_naissance(date_naissance, self._horloge().date())
+        validation.valider_mot_de_passe(mot_de_passe)
+
+        # 2. Unicité de l'email (RG14)
+        if self._depot.trouver_user_par_email(email) is not None:
+            raise EmailDejaUtiliseError()
+
+        # 3. Hachage du mot de passe (RG1) puis enregistrement
+        utilisateur = User(  # id = 0 : le dépôt attribue le véritable identifiant
+            nom=nom.strip(),
+            prenom=prenom.strip(),
+            email=email,
+            telephone=telephone,
+            adresse=adresse.strip(),
+            date_naissance=date_naissance,
+            mot_de_passe_hash=hachage.hacher(mot_de_passe),
+            admin=admin,
+        )
+        return self._depot.ajouter_user(utilisateur)
 
     def _enregistrer_echec(self, email: str, maintenant: datetime) -> None:
         """Compte un échec et bloque le compte quand le seuil est atteint (RG3)."""

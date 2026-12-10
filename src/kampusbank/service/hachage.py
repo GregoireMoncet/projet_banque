@@ -1,5 +1,6 @@
 import bcrypt
 
+
 def hacher(mot_de_passe: str) -> str:
     return bcrypt.hashpw(mot_de_passe.encode(), bcrypt.gensalt()).decode()
 

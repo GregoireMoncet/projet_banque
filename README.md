@@ -1,1 +1,48 @@
 # KampusBank
+
+Application de gestion bancaire (Python 3.12+, Tkinter).
+
+## Installation
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -e ".[dev]"
+```
+
+> Sous Windows, si `pip`, `pytest`, etc. sont bloqués par une stratégie de sécurité,
+> passer par `python -m <outil>` comme ci-dessous.
+
+## Lancement
+
+```powershell
+python -m kampusbank
+```
+
+Au premier lancement, l'administrateur défini dans `kampusbank.toml` (section `[admin_initial]`)
+est créé automatiquement.
+
+## Tests et qualité
+
+```powershell
+python -m pytest
+python -m mypy src tests
+python -m ruff check .
+```
+
+## Configuration
+
+Tous les paramètres sont dans `kampusbank.toml` : type de persistance, fichier de données,
+administrateur initial, seuils de blocage après échecs de connexion (RG3).
+
+## Architecture
+
+```
+src/kampusbank/
+├── domaine/      modèle métier, exceptions, validation (ni tkinter ni json)
+├── service/      règles de gestion : authentification, session (contrôle d'accès)
+├── persistance/  classe abstraite Depot et ses implémentations
+├── ihm/          interface Tkinter en MVC (vues + contrôleurs)
+├── config/       lecture de kampusbank.toml
+└── assemblage.py création et injection des dépendances
+```

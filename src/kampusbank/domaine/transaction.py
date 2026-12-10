@@ -2,4 +2,4 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from kampusbank.domaine.enums import TypeTransaction
+# À réactiver : from kampusbank.domaine.enums import TypeTransaction

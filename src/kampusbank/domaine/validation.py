@@ -1,25 +1,71 @@
+"""Règles de validation des données, écrites une seule fois (EC5).
+
+Réutilisées par l'inscription, la modification de profil et les opérations.
+"""
+
 import re
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 from kampusbank.domaine.exceptions import (
+    ChampObligatoireError,
+    DateInvalideError,
     EmailInvalideError,
     MontantInvalideError,
     MotDePasseInvalideError,
     TelephoneInvalideError,
 )
-def valider_email(email: str) -> None: 
-    if not re.fullmatch(r"[^@]+@[^@]+\.[^@]+", email):
-        raise EmailInvalideError()
-def valider_telephone(tel: str) -> None: 
+
+FORMAT_DATE = "%d/%m/%Y"
+
+
+def valider_obligatoire(valeur: str, champ: str) -> None:
+    """Vérifie qu'un champ texte n'est pas vide."""
+    if not valeur.strip():
+        raise ChampObligatoireError(f"Le champ « {champ} » est obligatoire")
+
+
+def valider_email(email: str) -> None:
+    """RG14 : vérifie le format de l'email (l'unicité est vérifiée par le service)."""
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise EmailInvalideError(f"Adresse email invalide : « {email} »")
+
+
+def valider_telephone(tel: str) -> None:
+    """RG15 : le téléphone contient exactement 10 chiffres."""
     if not re.fullmatch(r"\d{10}", tel):
-        raise TelephoneInvalideError()
-def valider_mot_de_passe(mdp: str) -> None: 
+        raise TelephoneInvalideError("Le téléphone doit contenir exactement 10 chiffres")
+
+
+def valider_mot_de_passe(mdp: str) -> None:
+    """RG16 : au moins 8 caractères, dont 1 majuscule et 1 chiffre."""
     if not re.fullmatch(r"(?=.*[A-Z])(?=.*\d).{8,}", mdp):
-        raise MotDePasseInvalideError()
+        raise MotDePasseInvalideError(
+            "Le mot de passe doit contenir au moins 8 caractères, "
+            "dont une majuscule et un chiffre"
+        )
+
+
+def convertir_date(texte: str) -> date:
+    """Convertit une saisie « JJ/MM/AAAA » en date."""
+    try:
+        return datetime.strptime(texte.strip(), FORMAT_DATE).date()
+    except ValueError as e:
+        raise DateInvalideError(
+            f"Date invalide : « {texte} » (format attendu : JJ/MM/AAAA)"
+        ) from e
+
+
+def valider_date_naissance(date_naissance: date, aujourd_hui: date) -> None:
+    """La date de naissance doit être dans le passé."""
+    if date_naissance >= aujourd_hui:
+        raise DateInvalideError("La date de naissance doit être dans le passé")
+
+
 def valider_montant(montant: Decimal) -> None:
+    """RG17 : montant strictement positif (à compléter au jalon 2 : 2 décimales max)."""
     try:
         if montant <= 0:
             raise MontantInvalideError()
-    except InvalidOperation:
-        raise MontantInvalideError()
-    
+    except InvalidOperation as e:
+        raise MontantInvalideError() from e

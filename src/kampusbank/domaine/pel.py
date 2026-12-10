@@ -1,1 +1,1 @@
-from kampusbank.domaine.compte_bancaire import CompteBancaire
+# À réactiver : from kampusbank.domaine.compte_bancaire import CompteBancaire

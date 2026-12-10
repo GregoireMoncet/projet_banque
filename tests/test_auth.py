@@ -57,6 +57,35 @@ def test_rg16_mot_de_passe_faible_refuse(auth: AuthService) -> None:
         inscrire(auth, mot_de_passe="faible")
 
 
+def test_champ_obligatoire_vide_refuse(auth: AuthService) -> None:
+    with pytest.raises(exceptions.ChampObligatoireError):
+        auth.inscrire("  ", "Bob", "bob@exemple.fr", "0698765432", "2 rue de Lyon",
+                      date(1999, 1, 1), MOT_DE_PASSE)
+
+
+def test_date_naissance_future_refusee(auth: AuthService) -> None:
+    with pytest.raises(exceptions.DateInvalideError):
+        auth.inscrire("Martin", "Bob", "bob@exemple.fr", "0698765432", "2 rue de Lyon",
+                      date(2030, 1, 1), MOT_DE_PASSE)
+
+
+# ---------- Administrateur initial ----------
+
+def creer_admin(auth: AuthService) -> User:
+    return auth.creer_admin_si_absent("Admin", "Kampus", "admin@kampusbank.fr", "0100000000",
+                                      "1 place de la Banque", date(1990, 1, 1), "Admin1234")
+
+
+def test_admin_initial_est_admin(auth: AuthService) -> None:
+    admin = creer_admin(auth)
+    assert admin.admin is True
+    assert admin.mot_de_passe_hash != "Admin1234"
+
+
+def test_admin_initial_pas_cree_deux_fois(auth: AuthService) -> None:
+    assert creer_admin(auth) == creer_admin(auth)
+
+
 # ---------- Connexion ----------
 
 def test_connexion_reussie_ouvre_la_session(auth: AuthService, session: Session,

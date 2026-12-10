@@ -1,13 +1,77 @@
+"""Module d'assemblage : le seul endroit où les objets sont créés et reliés.
+
+Injection des dépendances par le constructeur, sans bibliothèque.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
-from kampusbank.config.configuration import Configuration, charger_configuration
-from kampusbank.persistance.depot import Depot
-from kampusbank.persistance.depot_json import DepotJson
-from kampusbank.service.auth_service import AuthService
-from kampusbank.service.client_service import ClientService
-from kampusbank.service.compte_service import CompteService
-from kampusbank.service.operation_service import OperationService
-from kampusbank.service.historique_service import HistoriqueService
-from kampusbank.service.admin_service import AdminService
-from kampusbank.service.session import Session
+from kampusbank.config.configuration import (
+    FICHIER_PAR_DEFAUT,
+    Configuration,
+    charger_configuration,
+)
+from kampusbank.domaine.exceptions import ConfigurationError
 from kampusbank.ihm.application import Application
+from kampusbank.ihm.controleurs.controleur_auth import ControleurAuth
+from kampusbank.persistance.depot import Depot
+from kampusbank.persistance.depot_memoire import DepotMemoire
+from kampusbank.service.auth_service import AuthService
+from kampusbank.service.session import Session
+
+# Ajouter un type de persistance = ajouter une entrée ici (EC6). "json" au jalon 3.
+FABRIQUES_DEPOT: dict[str, Callable[[Configuration], Depot]] = {
+    "memoire": lambda _config: DepotMemoire(),
+}
+
+
+@dataclass
+class Services:
+    """Services métier de l'application, prêts à l'emploi."""
+
+    session: Session
+    auth: AuthService
+
+
+def creer_depot(config: Configuration) -> Depot:
+    """Crée le dépôt choisi dans la configuration."""
+    fabrique = FABRIQUES_DEPOT.get(config.type_persistance)
+    if fabrique is None:
+        raise ConfigurationError(
+            f"Type de persistance inconnu : « {config.type_persistance} » "
+            f"(possibles : {', '.join(FABRIQUES_DEPOT)})"
+        )
+    return fabrique(config)
+
+
+def construire_services(config: Configuration) -> Services:
+    """Crée le dépôt, la session et les services, puis l'administrateur initial."""
+    depot = creer_depot(config)
+    session = Session()
+    auth = AuthService(
+        depot,
+        session,
+        max_echecs=config.max_echecs_connexion,
+        duree_blocage=config.duree_blocage,
+    )
+    admin = config.admin_initial
+    auth.creer_admin_si_absent(
+        nom=admin.nom,
+        prenom=admin.prenom,
+        email=admin.email,
+        telephone=admin.telephone,
+        adresse=admin.adresse,
+        date_naissance=admin.date_naissance,
+        mot_de_passe=admin.mot_de_passe,
+    )
+    return Services(session=session, auth=auth)
+
+
+def construire_application(chemin_config: Path = FICHIER_PAR_DEFAUT) -> Application:
+    """Assemble toute l'application et renvoie la fenêtre prête à afficher."""
+    services = construire_services(charger_configuration(chemin_config))
+    application = Application()
+    application.brancher(ControleurAuth(services.auth, application))
+    application.afficher_connexion()
+    return application
