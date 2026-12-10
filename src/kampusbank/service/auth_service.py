@@ -59,8 +59,7 @@ class AuthService:
             raise EmailDejaUtiliseError()
 
         # 3. Hachage du mot de passe (RG1) puis enregistrement
-        utilisateur = User(
-            id=0,  # le dépôt attribue le véritable identifiant
+        utilisateur = User(  # id = 0 : le dépôt attribue le véritable identifiant
             nom=nom.strip(),
             prenom=prenom.strip(),
             email=email,

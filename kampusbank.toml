@@ -1,9 +1,22 @@
+# Configuration de KampusBank (EC7) : aucune de ces valeurs n'est écrite en dur dans le code.
+
 [persistance]
+type = "memoire"          # "memoire" (jalon 1), "json" (jalon 3) ou "mysql" (option)
 
 [persistance.json]
+fichier = "data/kampusbank.json"
 
 [persistance.mysql]
 
 [admin_initial]
+nom = "Admin"
+prenom = "KampusBank"
+email = "admin@kampusbank.fr"
+telephone = "0100000000"
+adresse = "1 place de la Banque, 75000 Paris"
+date_naissance = 1990-01-01
+mot_de_passe = "Admin1234"
 
 [securite]
+max_echecs_connexion = 5    # RG3
+duree_blocage_minutes = 15  # RG3

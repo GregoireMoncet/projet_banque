@@ -33,3 +33,6 @@ class AccesRefuseError(KampusBankError):
 class MontantInvalideError(ValidationError):
     def __init__(self, message: str = "Montant invalide"):
         super().__init__(message)
+class ConfigurationError(KampusBankError):
+    def __init__(self, message: str = "Configuration invalide"):
+        super().__init__(message)
