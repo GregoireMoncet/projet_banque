@@ -63,7 +63,7 @@ class AuthService:
         mot_de_passe: str,
     ) -> User:
         """Crée l'administrateur initial au premier lancement ; le renvoie s'il existe déjà."""
-        existant = self._depot.trouver_user_par_email(self._normaliser_email(email))
+        existant = self._depot.trouver_user_par_email(validation.normaliser_email(email))
         if existant is not None:
             return existant
         return self._creer_utilisateur(
@@ -77,7 +77,7 @@ class AuthService:
         Lève CompteUtilisateurBloqueError pendant un blocage (RG3)
         et IdentifiantsInvalidesError si l'email ou le mot de passe est faux.
         """
-        email = self._normaliser_email(email)
+        email = validation.normaliser_email(email)
         maintenant = self._horloge()
 
         # 1. Blocage en cours ? (vérifié AVANT le mot de passe)
@@ -119,15 +119,12 @@ class AuthService:
         admin: bool,
     ) -> User:
         """Valide, hache le mot de passe puis enregistre un nouvel utilisateur."""
-        email = self._normaliser_email(email)
+        email = validation.normaliser_email(email)
 
         # 1. Validation centralisée (EC5)
-        validation.valider_obligatoire(nom, "Nom")
-        validation.valider_obligatoire(prenom, "Prénom")
-        validation.valider_obligatoire(adresse, "Adresse")
-        validation.valider_email(email)
-        validation.valider_telephone(telephone)
-        validation.valider_date_naissance(date_naissance, self._horloge().date())
+        validation.valider_infos_personnelles(
+            nom, prenom, email, telephone, adresse, date_naissance, self._horloge().date()
+        )
         validation.valider_mot_de_passe(mot_de_passe)
 
         # 2. Unicité de l'email (RG14)
@@ -155,8 +152,3 @@ class AuthService:
             self._echecs.pop(email, None)
         else:
             self._echecs[email] = nb_echecs
-
-    @staticmethod
-    def _normaliser_email(email: str) -> str:
-        """Évite que « Bob@x.fr » et « bob@x.fr » soient deux comptes différents."""
-        return email.strip().lower()

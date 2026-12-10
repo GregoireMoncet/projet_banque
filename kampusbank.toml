@@ -20,3 +20,8 @@ mot_de_passe = "Admin1234"
 [securite]
 max_echecs_connexion = 5    # RG3
 duree_blocage_minutes = 15  # RG3
+
+[operations]
+# Montants en texte pour être lus en Decimal sans passer par float
+montant_minimum = "1.00"    # RG8, RG9, RG10
+plafond_retrait = "1000.00" # RG9 : par retrait

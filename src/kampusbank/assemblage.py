@@ -18,6 +18,10 @@ from kampusbank.ihm.controleurs.controleur_auth import ControleurAuth
 from kampusbank.persistance.depot import Depot
 from kampusbank.persistance.depot_memoire import DepotMemoire
 from kampusbank.service.auth_service import AuthService
+from kampusbank.service.client_service import ClientService
+from kampusbank.service.compte_service import CompteService
+from kampusbank.service.historique_service import HistoriqueService
+from kampusbank.service.operation_service import OperationService
 from kampusbank.service.session import Session
 
 # Ajouter un type de persistance = ajouter une entrée ici (EC6). "json" au jalon 3.
@@ -32,6 +36,10 @@ class Services:
 
     session: Session
     auth: AuthService
+    clients: ClientService
+    comptes: CompteService
+    operations: OperationService
+    historique: HistoriqueService
 
 
 def creer_depot(config: Configuration) -> Depot:
@@ -65,7 +73,19 @@ def construire_services(config: Configuration) -> Services:
         date_naissance=admin.date_naissance,
         mot_de_passe=admin.mot_de_passe,
     )
-    return Services(session=session, auth=auth)
+    return Services(
+        session=session,
+        auth=auth,
+        clients=ClientService(depot, session),
+        comptes=CompteService(depot, session),
+        operations=OperationService(
+            depot,
+            session,
+            montant_minimum=config.montant_minimum,
+            plafond_retrait=config.plafond_retrait,
+        ),
+        historique=HistoriqueService(depot, session),
+    )
 
 
 def construire_application(chemin_config: Path = FICHIER_PAR_DEFAUT) -> Application:

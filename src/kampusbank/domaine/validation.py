@@ -62,6 +62,29 @@ def valider_date_naissance(date_naissance: date, aujourd_hui: date) -> None:
         raise DateInvalideError("La date de naissance doit être dans le passé")
 
 
+def normaliser_email(email: str) -> str:
+    """Évite que « Bob@x.fr » et « bob@x.fr » soient deux comptes différents."""
+    return email.strip().lower()
+
+
+def valider_infos_personnelles(
+    nom: str,
+    prenom: str,
+    email: str,
+    telephone: str,
+    adresse: str,
+    date_naissance: date,
+    aujourd_hui: date,
+) -> None:
+    """Toutes les règles sur les informations d'un utilisateur (inscription et profil)."""
+    valider_obligatoire(nom, "Nom")
+    valider_obligatoire(prenom, "Prénom")
+    valider_obligatoire(adresse, "Adresse")
+    valider_email(email)
+    valider_telephone(telephone)
+    valider_date_naissance(date_naissance, aujourd_hui)
+
+
 CENTIME = Decimal("0.01")
 
 

@@ -1,6 +1,7 @@
 import tomllib
 from dataclasses import dataclass
 from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,8 @@ class Configuration:
     fichier_donnees: Path
     max_echecs_connexion: int
     duree_blocage: timedelta
+    montant_minimum: Decimal
+    plafond_retrait: Decimal
     admin_initial: AdminInitial
 
 
@@ -50,11 +53,14 @@ def charger_configuration(chemin: Path = FICHIER_PAR_DEFAUT) -> Configuration:
         persistance: dict[str, Any] = donnees["persistance"]
         securite: dict[str, Any] = donnees["securite"]
         admin: dict[str, Any] = donnees["admin_initial"]
+        operations: dict[str, Any] = donnees["operations"]
         return Configuration(
             type_persistance=persistance["type"],
             fichier_donnees=Path(persistance["json"]["fichier"]),
             max_echecs_connexion=securite["max_echecs_connexion"],
             duree_blocage=timedelta(minutes=securite["duree_blocage_minutes"]),
+            montant_minimum=_lire_montant(operations, "montant_minimum"),
+            plafond_retrait=_lire_montant(operations, "plafond_retrait"),
             admin_initial=AdminInitial(
                 nom=admin["nom"],
                 prenom=admin["prenom"],
@@ -67,3 +73,11 @@ def charger_configuration(chemin: Path = FICHIER_PAR_DEFAUT) -> Configuration:
         )
     except KeyError as e:
         raise ConfigurationError(f"Paramètre manquant dans {chemin} : {e}") from e
+
+
+def _lire_montant(section: dict[str, Any], cle: str) -> Decimal:
+    """Lit un montant écrit en texte (ex. "1.00") pour éviter les float."""
+    try:
+        return Decimal(str(section[cle]))
+    except InvalidOperation as e:
+        raise ConfigurationError(f"Montant invalide pour « {cle} » : {section[cle]!r}") from e

@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,9 @@ mot_de_passe = "Admin1234"
 [securite]
 max_echecs_connexion = 3
 duree_blocage_minutes = 10
+[operations]
+montant_minimum = "2.00"
+plafond_retrait = "500.00"
 """
 
 
@@ -33,6 +37,8 @@ def test_charge_les_valeurs(tmp_path: Path) -> None:
     assert config.fichier_donnees == Path("donnees.json")
     assert config.max_echecs_connexion == 3
     assert config.duree_blocage == timedelta(minutes=10)
+    assert config.montant_minimum == Decimal("2.00")
+    assert config.plafond_retrait == Decimal("500.00")
     assert config.admin_initial.email == "admin@test.fr"
     assert config.admin_initial.date_naissance == date(1990, 1, 1)
 
@@ -58,5 +64,12 @@ def test_parametre_manquant(tmp_path: Path) -> None:
 def test_toml_mal_forme(tmp_path: Path) -> None:
     fichier = tmp_path / "kampusbank.toml"
     fichier.write_text("[securite\nmax = ", encoding="utf-8")
+    with pytest.raises(exceptions.ConfigurationError):
+        charger_configuration(fichier)
+
+
+def test_montant_invalide(tmp_path: Path) -> None:
+    fichier = tmp_path / "kampusbank.toml"
+    fichier.write_text(TOML_VALIDE.replace('"500.00"', '"beaucoup"'), encoding="utf-8")
     with pytest.raises(exceptions.ConfigurationError):
         charger_configuration(fichier)
