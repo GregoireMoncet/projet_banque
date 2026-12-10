@@ -16,13 +16,13 @@ class ControleurAuth:
         self._navigateur = navigateur
 
     def connecter(self, email: str, mot_de_passe: str) -> None:
-        """Tente une connexion puis affiche le tableau de bord ou l'erreur."""
+        """Tente une connexion puis affiche l'espace client ou l'erreur."""
         try:
-            utilisateur = self._auth.connecter(email, mot_de_passe)
+            self._auth.connecter(email, mot_de_passe)
         except KampusBankError as e:
             self._navigateur.afficher_erreur(str(e))
             return
-        self._navigateur.afficher_tableau_bord(utilisateur)
+        self._navigateur.afficher_espace_client()
 
     def inscrire(
         self,

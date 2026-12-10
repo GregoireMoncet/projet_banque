@@ -6,38 +6,7 @@ from kampusbank.domaine.user import User
 from kampusbank.ihm.controleurs.controleur_auth import ControleurAuth
 from kampusbank.service.auth_service import AuthService
 from kampusbank.service.session import Session
-from tests.conftest import MOT_DE_PASSE
-
-
-class FauxNavigateur:
-    """Enregistre ce que le contrôleur demande d'afficher."""
-
-    def __init__(self) -> None:
-        self.ecran = ""
-        self.utilisateur: User | None = None
-        self.erreurs: list[str] = []
-        self.infos: list[str] = []
-
-    def afficher_connexion(self) -> None:
-        self.ecran = "connexion"
-
-    def afficher_inscription(self) -> None:
-        self.ecran = "inscription"
-
-    def afficher_tableau_bord(self, utilisateur: User) -> None:
-        self.ecran = "tableau_bord"
-        self.utilisateur = utilisateur
-
-    def afficher_erreur(self, message: str) -> None:
-        self.erreurs.append(message)
-
-    def afficher_info(self, message: str) -> None:
-        self.infos.append(message)
-
-
-@pytest.fixture
-def nav() -> FauxNavigateur:
-    return FauxNavigateur()
+from tests.conftest import MOT_DE_PASSE, FauxNavigateur
 
 
 @pytest.fixture
@@ -51,11 +20,12 @@ def saisir_inscription(controleur: ControleurAuth, date_naissance: str = "17/05/
                         date_naissance, MOT_DE_PASSE, confirmation)
 
 
-def test_connexion_reussie_affiche_tableau_bord(controleur: ControleurAuth,
-                                                nav: FauxNavigateur, client: User) -> None:
+def test_connexion_reussie_affiche_espace_client(controleur: ControleurAuth,
+                                                nav: FauxNavigateur, session: Session,
+                                                client: User) -> None:
     controleur.connecter(client.email, MOT_DE_PASSE)
-    assert nav.ecran == "tableau_bord"
-    assert nav.utilisateur == client
+    assert nav.ecran == "espace_client"
+    assert session.utilisateur == client
     assert nav.erreurs == []
 
 

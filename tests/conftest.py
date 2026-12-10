@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
+import bcrypt
 import pytest
 
 from kampusbank.domaine.compte_bancaire import CompteBancaire
@@ -14,6 +15,16 @@ from kampusbank.service.operation_service import OperationService
 from kampusbank.service.session import Session
 
 MOT_DE_PASSE = "Motdepasse1"
+_GENSALT = bcrypt.gensalt
+
+
+@pytest.fixture(autouse=True)
+def bcrypt_rapide(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests uniquement : bcrypt avec un coût minimal (4 au lieu de 12) pour aller vite.
+
+    Le hachage reste un vrai hachage bcrypt ; seule sa lenteur volontaire est réduite.
+    """
+    monkeypatch.setattr(bcrypt, "gensalt", lambda: _GENSALT(rounds=4))
 
 
 class FausseHorloge:
@@ -129,3 +140,41 @@ def compte_de_bob(auth: AuthService, session: Session, autre_client: User,
     compte = comptes.ouvrir_compte("COURANT")
     session.ouvrir(client_connecte)
     return compte
+
+
+# ---------- Interface : faux navigateur pour tester les contrôleurs sans fenêtre ----------
+
+
+class FauxNavigateur:
+    """Enregistre ce que les contrôleurs demandent d'afficher (implémente Navigateur)."""
+
+    def __init__(self) -> None:
+        self.ecran = ""
+        self.erreurs: list[str] = []
+        self.infos: list[str] = []
+        self.questions: list[str] = []
+        self.reponse = True  # réponse donnée aux demandes de confirmation
+
+    def afficher_connexion(self) -> None:
+        self.ecran = "connexion"
+
+    def afficher_inscription(self) -> None:
+        self.ecran = "inscription"
+
+    def afficher_espace_client(self) -> None:
+        self.ecran = "espace_client"
+
+    def afficher_erreur(self, message: str) -> None:
+        self.erreurs.append(message)
+
+    def afficher_info(self, message: str) -> None:
+        self.infos.append(message)
+
+    def confirmer(self, message: str) -> bool:
+        self.questions.append(message)
+        return self.reponse
+
+
+@pytest.fixture
+def nav() -> FauxNavigateur:
+    return FauxNavigateur()

@@ -1,38 +1,51 @@
 import tkinter as tk
 from tkinter import ttk
 
-from kampusbank.domaine.user import User
-from kampusbank.ihm.controleurs.controleur_auth import ControleurAuth
+from kampusbank.ihm.controleurs.ensemble import Controleurs
+from kampusbank.ihm.vues.vue_comptes import VueComptes
+from kampusbank.ihm.vues.vue_historique import VueHistorique
+from kampusbank.ihm.vues.vue_operations import VueOperations
+from kampusbank.ihm.vues.vue_profil import VueProfil
 
 
 class VueTableauBord(ttk.Frame):
-    """Tableau de bord : informations personnelles de l'utilisateur connecté."""
+    """Espace client : en-tête et onglets Comptes, Opérations, Historique, Profil.
 
-    def __init__(self, parent: tk.Misc, controleur: ControleurAuth, utilisateur: User) -> None:
-        super().__init__(parent, padding=30)
+    Après chaque modification réussie, tous les onglets sont rechargés pour que
+    soldes, listes et historique restent à jour.
+    """
 
-        ttk.Label(
-            self, text=f"Bonjour {utilisateur.prenom} {utilisateur.nom}", style="Titre.TLabel"
-        ).grid(row=0, column=0, columnspan=2, pady=(0, 20), sticky="w")
+    def __init__(self, parent: tk.Misc, controleurs: Controleurs) -> None:
+        super().__init__(parent, padding=10)
+        self._controleurs = controleurs
 
-        infos = (
-            ("Email", utilisateur.email),
-            ("Téléphone", utilisateur.telephone),
-            ("Adresse", utilisateur.adresse),
-            ("Date de naissance", f"{utilisateur.date_naissance:%d/%m/%Y}"),
-            ("Rôle", "Administrateur" if utilisateur.admin else "Client"),
-        )
-        for ligne, (libelle, valeur) in enumerate(infos, start=1):
-            ttk.Label(self, text=f"{libelle} :").grid(row=ligne, column=0, sticky="w", pady=3)
-            ttk.Label(self, text=valeur).grid(row=ligne, column=1, sticky="w", padx=10, pady=3)
+        entete = ttk.Frame(self)
+        entete.pack(fill="x", pady=(0, 10))
+        self._bonjour = tk.StringVar()
+        ttk.Label(entete, textvariable=self._bonjour, style="Titre.TLabel").pack(side="left")
+        ttk.Button(entete, text="Se déconnecter",
+                   command=controleurs.auth.deconnecter).pack(side="right")
 
-        suite = len(infos) + 1
-        ttk.Label(
-            self,
-            text="Comptes bancaires et opérations : bientôt disponibles.",
-            foreground="gray",
-        ).grid(row=suite, column=0, columnspan=2, sticky="w", pady=(20, 0))
+        onglets = ttk.Notebook(self)
+        onglets.pack(fill="both", expand=True)
+        self._onglets: list[VueComptes | VueOperations | VueHistorique | VueProfil] = [
+            VueComptes(onglets, controleurs.comptes, self.rafraichir),
+            VueOperations(onglets, controleurs.operations, controleurs.comptes,
+                          self.rafraichir),
+            VueHistorique(onglets, controleurs.historique, controleurs.comptes),
+            VueProfil(onglets, controleurs.client, self.rafraichir),
+        ]
+        for onglet, titre in zip(self._onglets,
+                                 ("Mes comptes", "Opérations", "Historique", "Profil"),
+                                 strict=True):
+            onglets.add(onglet, text=titre)
 
-        ttk.Button(self, text="Se déconnecter", command=controleur.deconnecter).grid(
-            row=suite + 1, column=0, columnspan=2, sticky="ew", pady=(20, 0)
-        )
+        self.rafraichir()
+
+    def rafraichir(self) -> None:
+        """Recharge l'en-tête et tous les onglets."""
+        profil = self._controleurs.client.profil()
+        if profil is not None:
+            self._bonjour.set(f"Bonjour {profil.prenom} {profil.nom}")
+        for onglet in self._onglets:
+            onglet.rafraichir()

@@ -15,6 +15,12 @@ from kampusbank.config.configuration import (
 from kampusbank.domaine.exceptions import ConfigurationError
 from kampusbank.ihm.application import Application
 from kampusbank.ihm.controleurs.controleur_auth import ControleurAuth
+from kampusbank.ihm.controleurs.controleur_client import ControleurClient
+from kampusbank.ihm.controleurs.controleur_compte import ControleurCompte
+from kampusbank.ihm.controleurs.controleur_historique import ControleurHistorique
+from kampusbank.ihm.controleurs.controleur_operation import ControleurOperation
+from kampusbank.ihm.controleurs.ensemble import Controleurs
+from kampusbank.ihm.controleurs.navigation import Navigateur
 from kampusbank.persistance.depot import Depot
 from kampusbank.persistance.depot_memoire import DepotMemoire
 from kampusbank.service.auth_service import AuthService
@@ -92,6 +98,17 @@ def construire_application(chemin_config: Path = FICHIER_PAR_DEFAUT) -> Applicat
     """Assemble toute l'application et renvoie la fenêtre prête à afficher."""
     services = construire_services(charger_configuration(chemin_config))
     application = Application()
-    application.brancher(ControleurAuth(services.auth, application))
+    application.brancher(construire_controleurs(services, application))
     application.afficher_connexion()
     return application
+
+
+def construire_controleurs(services: Services, navigateur: Navigateur) -> Controleurs:
+    """Crée les contrôleurs de l'interface à partir des services."""
+    return Controleurs(
+        auth=ControleurAuth(services.auth, navigateur),
+        client=ControleurClient(services.clients, navigateur),
+        comptes=ControleurCompte(services.comptes, navigateur),
+        operations=ControleurOperation(services.operations, navigateur),
+        historique=ControleurHistorique(services.historique, services.comptes, navigateur),
+    )

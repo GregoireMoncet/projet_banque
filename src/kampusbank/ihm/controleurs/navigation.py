@@ -1,7 +1,5 @@
 from typing import Protocol
 
-from kampusbank.domaine.user import User
-
 
 class Navigateur(Protocol):
     """Ce que les contrôleurs peuvent demander à l'interface.
@@ -18,8 +16,8 @@ class Navigateur(Protocol):
         """Affiche l'écran d'inscription."""
         ...
 
-    def afficher_tableau_bord(self, utilisateur: User) -> None:
-        """Affiche le tableau de bord de l'utilisateur connecté."""
+    def afficher_espace_client(self) -> None:
+        """Affiche l'espace de l'utilisateur connecté."""
         ...
 
     def afficher_erreur(self, message: str) -> None:
@@ -28,4 +26,8 @@ class Navigateur(Protocol):
 
     def afficher_info(self, message: str) -> None:
         """Affiche un message d'information."""
+        ...
+
+    def confirmer(self, message: str) -> bool:
+        """Pose une question oui/non à l'utilisateur."""
         ...
