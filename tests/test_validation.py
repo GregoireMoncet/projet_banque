@@ -1,12 +1,15 @@
 from datetime import date
+from decimal import Decimal
 
 import pytest
 
 from kampusbank.domaine import exceptions
 from kampusbank.domaine.validation import (
     convertir_date,
+    convertir_montant,
     valider_date_naissance,
     valider_email,
+    valider_montant,
     valider_mot_de_passe,
     valider_obligatoire,
     valider_telephone,
@@ -97,3 +100,33 @@ def test_date_naissance_dans_le_futur() -> None:
 def test_erreurs_de_validation_derivent_de_kampusbank_error() -> None:
     with pytest.raises(exceptions.KampusBankError):
         valider_email("pas-un-email")
+
+
+# ---------- RG17 : montants ----------
+
+
+@pytest.mark.parametrize("montant", ["1", "10.5", "10.50", "0.01", "1000000.00"])
+def test_rg17_montant_valide(montant: str) -> None:
+    valider_montant(Decimal(montant))
+
+
+@pytest.mark.parametrize("montant", ["0", "-5", "10.555", "0.001", "NaN", "Infinity"])
+def test_rg17_montant_invalide(montant: str) -> None:
+    with pytest.raises(exceptions.MontantInvalideError):
+        valider_montant(Decimal(montant))
+
+
+@pytest.mark.parametrize(
+    ("texte", "attendu"),
+    [("12,50", "12.50"), ("12.5", "12.50"), ("1 000", "1000.00"), (" 7 € ", "7.00")],
+)
+def test_rg17_convertir_montant(texte: str, attendu: str) -> None:
+    montant = convertir_montant(texte)
+    assert montant == Decimal(attendu)
+    assert str(montant) == attendu  # toujours 2 décimales
+
+
+@pytest.mark.parametrize("texte", ["", "abc", "12,555", "-3", "1.2.3"])
+def test_rg17_convertir_montant_invalide(texte: str) -> None:
+    with pytest.raises(exceptions.MontantInvalideError):
+        convertir_montant(texte)

@@ -62,10 +62,25 @@ def valider_date_naissance(date_naissance: date, aujourd_hui: date) -> None:
         raise DateInvalideError("La date de naissance doit être dans le passé")
 
 
+CENTIME = Decimal("0.01")
+
+
 def valider_montant(montant: Decimal) -> None:
-    """RG17 : montant strictement positif (à compléter au jalon 2 : 2 décimales max)."""
+    """RG17 : nombre fini, strictement positif, avec 2 décimales au maximum."""
+    if not isinstance(montant, Decimal) or not montant.is_finite():
+        raise MontantInvalideError("Le montant doit être un nombre")
+    if montant <= 0:
+        raise MontantInvalideError("Le montant doit être strictement positif")
+    if montant != montant.quantize(CENTIME):
+        raise MontantInvalideError("Le montant ne peut pas avoir plus de 2 décimales")
+
+
+def convertir_montant(texte: str) -> Decimal:
+    """Convertit une saisie (« 12,50 », « 1 000 », « 12.5 € ») en montant valide (RG17)."""
+    nettoye = texte.replace("€", "").replace(" ", "").replace(" ", "").replace(",", ".")
     try:
-        if montant <= 0:
-            raise MontantInvalideError()
+        montant = Decimal(nettoye)
     except InvalidOperation as e:
-        raise MontantInvalideError() from e
+        raise MontantInvalideError(f"Montant invalide : « {texte} »") from e
+    valider_montant(montant)
+    return montant.quantize(CENTIME)
