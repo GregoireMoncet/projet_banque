@@ -1,0 +1,1 @@
+from kampusbank.assemblage import construire_application
