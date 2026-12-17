@@ -40,6 +40,9 @@ class DepotMysql(Depot):
                 password=self._mot_de_passe, database=self._base,
                 charset="utf8mb4", cursorclass=DictCursor, autocommit=False,
                 client_flag=CLIENT.FOUND_ROWS,  # rowcount = lignes trouvées, même inchangées
+                # Mode strict : sinon MySQL (réglage de XAMPP) tronque en silence une valeur trop
+                # grande au lieu de la refuser
+                sql_mode="TRADITIONAL",
             )
         except pymysql.MySQLError as e:
             raise PersistanceError(
