@@ -68,8 +68,25 @@ def test_toml_mal_forme(tmp_path: Path) -> None:
         charger_configuration(fichier)
 
 
-def test_montant_invalide(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("valide", "invalide", "cle"),
+    [
+        ('"500.00"', '"beaucoup"', "plafond_retrait"),
+        ('"500.00"', "500.00", "plafond_retrait"),  # float interdit
+        ('"500.00"', '"1.00"', "plafond_retrait"),  # inférieur au minimum
+        ('"2.00"', '"NaN"', "montant_minimum"),
+        ("max_echecs_connexion = 3", "max_echecs_connexion = 0", "max_echecs_connexion"),
+        ("max_echecs_connexion = 3", 'max_echecs_connexion = "3"', "max_echecs_connexion"),
+        ("duree_blocage_minutes = 10", "duree_blocage_minutes = -1", "duree_blocage_minutes"),
+        ("1990-01-01", '"1990"', "date_naissance"),
+        ('"donnees.json"', "3", "fichier"),
+        ('"memoire"', '""', "type"),
+    ],
+)
+def test_valeur_invalide(tmp_path: Path, valide: str, invalide: str, cle: str) -> None:
+    """Le message nomme le paramètre à corriger."""
+    assert valide in TOML_VALIDE
     fichier = tmp_path / "kampusbank.toml"
-    fichier.write_text(TOML_VALIDE.replace('"500.00"', '"beaucoup"'), encoding="utf-8")
-    with pytest.raises(exceptions.ConfigurationError):
+    fichier.write_text(TOML_VALIDE.replace(valide, invalide), encoding="utf-8")
+    with pytest.raises(exceptions.ConfigurationError, match=cle):
         charger_configuration(fichier)
