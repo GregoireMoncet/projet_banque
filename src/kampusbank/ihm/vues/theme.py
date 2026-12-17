@@ -7,14 +7,22 @@ from pathlib import Path
 from tkinter import font as tkfont
 from tkinter import ttk
 
-PAPIER = "#efeee9"
-PAPIER_FONCE = "#e2e1da"
-CARTE = "#f9f8f5"
-ENCRE = "#0b0b0b"
-ENCRE_CLAIRE = "#2b2b29"
-GRIS = "#63635e"
-GRIS_CLAIR = "#a9a9a2"
-FILET = "#c9c8c1"
+PAPIER = "#eef2f7"
+PAPIER_FONCE = "#dde5ef"
+CARTE = "#ffffff"
+ENCRE = "#0b1f3f"  # bleu nuit : textes, en-tête, carte bancaire
+ENCRE_CLAIRE = "#1b3763"
+ACCENT = "#1b55c0"  # actions principales
+ACCENT_FONCE = "#153f90"
+SELECTION = "#dbe7fb"
+OR = "#d9b76c"
+SUCCES = "#13734a"
+ERREUR = "#b3261e"
+GRIS = "#566580"
+GRIS_CLAIR = "#afbed6"
+FILET = "#cbd5e3"
+RELIEF_CLAIR = "#d0dae7"
+RELIEF_SOMBRE = "#1c3761"
 
 # Polices nommées, utilisables dans n'importe quel widget
 TEXTE = "KampusTexte"
@@ -75,7 +83,7 @@ def _creer_polices(racine: tk.Tk) -> list[tkfont.Font]:
         (TEXTE, sans, 10, False, False),
         (TEXTE_GRAS, sans, 10, True, False),
         (CODE, code, 10, False, False),
-        (CHIFFRE, serif, 30, False, False),
+        (CHIFFRE, sans, 23, True, False),
         (TITRE_CARTE, serif, 17, False, False),
         (TITRE, serif, 34, False, False),
         (LOGO_SERIF, serif, 19, False, True),
@@ -100,13 +108,13 @@ def _configurer_styles(racine: tk.Tk) -> None:
 
     style.configure("Carte.TFrame", relief="solid", borderwidth=1, bordercolor=FILET)
     style.configure("Titre.TLabel", font=TITRE_CARTE)
-    style.configure("Discret.TLabel", foreground=GRIS, font=CODE)
+    style.configure("Discret.TLabel", foreground=GRIS)
     style.configure("Chiffre.TLabel", font=CHIFFRE)
 
-    _style_bouton(style, "TButton", fond=ENCRE, texte=PAPIER, survol=ENCRE_CLAIRE,
-                  texte_survol=PAPIER, bord=ENCRE)
-    _style_bouton(style, "Secondaire.TButton", fond=CARTE, texte=ENCRE, survol=ENCRE,
-                  texte_survol=PAPIER, bord=ENCRE)
+    _style_bouton(style, "TButton", fond=ACCENT, texte=CARTE, survol=ACCENT_FONCE,
+                  texte_survol=CARTE, bord=ACCENT)
+    _style_bouton(style, "Secondaire.TButton", fond=CARTE, texte=ACCENT, survol=SELECTION,
+                  texte_survol=ACCENT_FONCE, bord=ACCENT)
     _style_bouton(style, "Menu.TButton", fond=ENCRE, texte=GRIS_CLAIR, survol=ENCRE_CLAIRE,
                   texte_survol=PAPIER, bord=ENCRE)
     _style_bouton(style, "MenuActif.TButton", fond=PAPIER, texte=ENCRE, survol=PAPIER,
@@ -116,7 +124,7 @@ def _configurer_styles(racine: tk.Tk) -> None:
         style.configure(champ, fieldbackground="white", background="white", padding="5p",
                         lightcolor="white", darkcolor="white", arrowcolor=ENCRE,
                         selectbackground=ENCRE, selectforeground=PAPIER)
-        style.map(champ, bordercolor=[("focus", ENCRE)], lightcolor=[("focus", "white")],
+        style.map(champ, bordercolor=[("focus", ACCENT)], lightcolor=[("focus", "white")],
                   fieldbackground=[("readonly", "white")], background=[("active", PAPIER_FONCE)],
                   selectbackground=[("readonly", "white")],
                   selectforeground=[("readonly", ENCRE)])
@@ -129,9 +137,9 @@ def _configurer_styles(racine: tk.Tk) -> None:
 
     style.configure("Treeview", background=CARTE, fieldbackground=CARTE, borderwidth=0,
                     rowheight=round(32 * echelle(racine)))
-    style.map("Treeview", background=[("selected", ENCRE)], foreground=[("selected", PAPIER)])
+    style.map("Treeview", background=[("selected", SELECTION)], foreground=[("selected", ENCRE)])
     style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
-    style.configure("Treeview.Heading", background=CARTE, foreground=GRIS, font=CODE,
+    style.configure("Treeview.Heading", background=CARTE, foreground=GRIS, font=TEXTE,
                     relief="flat", padding="1p 4p")
     style.map("Treeview.Heading", background=[("active", CARTE)])
 

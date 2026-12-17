@@ -22,7 +22,7 @@ class Espace(tk.Frame):
                      foreground=theme.PAPIER, padx=0, borderwidth=0).pack(side="left")
         ttk.Button(entete, text="Se déconnecter", style="Menu.TButton",
                    command=deconnecter).pack(side="right")
-        tk.Label(entete, textvariable=self.utilisateur, font=theme.CODE,
+        tk.Label(entete, textvariable=self.utilisateur, font=theme.TEXTE,
                  background=theme.ENCRE, foreground=theme.GRIS_CLAIR).pack(side="right", padx="9p")
         self._menu = tk.Frame(entete, background=theme.ENCRE)
         self._menu.pack(side="left", padx="24p")

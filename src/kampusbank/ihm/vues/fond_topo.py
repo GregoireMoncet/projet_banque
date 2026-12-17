@@ -22,7 +22,7 @@ class FondTopo(tk.Canvas):
     def __init__(self, parent: tk.Misc, sombre: bool = False, anime: bool = True) -> None:
         super().__init__(parent, highlightthickness=0, borderwidth=0,
                          background=theme.ENCRE if sombre else theme.PAPIER)
-        self._trait = "#2c2c2b" if sombre else "#d3d2cc"
+        self._trait = theme.RELIEF_SOMBRE if sombre else theme.RELIEF_CLAIR
         self._anime = anime
         self._echelle = theme.echelle(self)
         self._minuterie: str | None = None
