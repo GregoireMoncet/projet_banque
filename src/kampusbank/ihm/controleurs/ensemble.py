@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from kampusbank.ihm.controleurs.controleur_admin import ControleurAdmin
 from kampusbank.ihm.controleurs.controleur_auth import ControleurAuth
 from kampusbank.ihm.controleurs.controleur_client import ControleurClient
 from kampusbank.ihm.controleurs.controleur_compte import ControleurCompte
@@ -16,3 +17,4 @@ class Controleurs:
     comptes: ControleurCompte
     operations: ControleurOperation
     historique: ControleurHistorique
+    admin: ControleurAdmin | None = None  # None tant que l'assemblage ne fournit pas AdminService
