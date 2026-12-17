@@ -1,6 +1,11 @@
+from kampusbank.domaine.compte_bancaire import ZERO
 from kampusbank.domaine.exceptions import KampusBankError
 from kampusbank.ihm.controleurs.navigation import Navigateur
-from kampusbank.ihm.controleurs.presentation import LigneCompte, ligne_compte
+from kampusbank.ihm.controleurs.presentation import (
+    LigneCompte,
+    formater_montant,
+    ligne_compte,
+)
 from kampusbank.service.compte_service import CompteService
 
 
@@ -18,6 +23,15 @@ class ControleurCompte:
         except KampusBankError as e:
             self._navigateur.afficher_erreur(str(e))
             return []
+
+    def solde_total(self) -> str:
+        """Somme des soldes du client connecté, prête à afficher."""
+        try:
+            comptes = self._comptes.mes_comptes()
+        except KampusBankError as e:
+            self._navigateur.afficher_erreur(str(e))
+            return ""
+        return formater_montant(sum((c.solde for c in comptes), ZERO))
 
     def types_disponibles(self) -> dict[str, str]:
         """Types de compte que l'on peut ouvrir : {code: libellé}."""

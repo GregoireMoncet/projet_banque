@@ -75,6 +75,12 @@ def test_lister_comptes(ctrl_comptes: ControleurCompte, courant: CompteBancaire)
     assert ligne.date_creation == "01/01/2026 12:00"
 
 
+def test_solde_total(ctrl_comptes: ControleurCompte, courant: CompteBancaire,
+                     livret: CompteBancaire, operations: OperationService) -> None:
+    operations.deposer(livret.id, Decimal("20.50"), "")
+    assert ctrl_comptes.solde_total() == "520,50 €"
+
+
 def test_ouvrir_compte(ctrl_comptes: ControleurCompte, nav: FauxNavigateur,
                        client_connecte: User) -> None:
     assert ctrl_comptes.ouvrir("PEL")
