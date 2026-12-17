@@ -2,7 +2,7 @@ import time
 import tkinter as tk
 
 from kampusbank.ihm.vues import theme
-from kampusbank.ihm.vues.relief import Relief, courbes_de_niveau
+from kampusbank.ihm.vues.relief import Relief, adoucir, courbes_de_niveau
 
 
 class FondTopo(tk.Canvas):
@@ -52,6 +52,6 @@ class FondTopo(tk.Canvas):
         unite = pas * self._echelle
         self.delete("relief")
         for courbe in courbes_de_niveau(altitudes, colonnes, self.NIVEAUX):
-            self.create_line([c * unite for point in courbe for c in point],
+            self.create_line([c * unite for point in adoucir(courbe) for c in point],
                              fill=self._trait, smooth=True, splinesteps=4, tags="relief")
         self.tag_lower("relief")

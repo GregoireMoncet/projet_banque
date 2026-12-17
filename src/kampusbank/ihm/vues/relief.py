@@ -7,6 +7,7 @@ extraites avec l'algorithme « marching squares », puis chaînées en lignes co
 import random
 from bisect import bisect_left
 from collections.abc import Sequence
+from itertools import pairwise
 from math import floor
 
 Point = tuple[float, float]
@@ -93,6 +94,15 @@ def courbes_de_niveau(altitudes: Sequence[float], colonnes: int,
         for niveau, liens in zip(niveaux, voisins, strict=True)
         for chaine in _chainer(liens)
     ]
+
+
+def adoucir(courbe: list[Point]) -> list[Point]:
+    """Remplace les points par les milieux des segments, ce qui efface les pointes."""
+    milieux = [((x1 + x2) / 2, (y1 + y2) / 2)
+               for (x1, y1), (x2, y2) in pairwise(courbe)]
+    if courbe[0] == courbe[-1]:
+        return [*milieux, milieux[0]]
+    return [courbe[0], *milieux, courbe[-1]]
 
 
 def _chainer(voisins: dict[int, list[int]]) -> list[list[int]]:
