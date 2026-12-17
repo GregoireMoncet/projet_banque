@@ -1,0 +1,165 @@
+"""Tests du contrôleur d'administration, avec un faux service et un faux navigateur."""
+
+from dataclasses import dataclass, replace
+from datetime import date, datetime
+from decimal import Decimal
+
+import pytest
+
+from kampusbank.domaine.compte_bancaire import CompteBancaire
+from kampusbank.domaine.enums import TypeTransaction
+from kampusbank.domaine.exceptions import (
+    AccesRefuseError,
+    CompteIntrouvableError,
+    KampusBankError,
+)
+from kampusbank.domaine.fabrique_comptes import creer_compte
+from kampusbank.domaine.transaction import Transaction
+from kampusbank.domaine.user import User
+from kampusbank.ihm.controleurs.controleur_admin import ControleurAdmin
+from tests.conftest import FauxNavigateur
+
+INSTANT = datetime(2026, 1, 1, 12, 0)
+
+
+@dataclass(frozen=True)
+class FaussesStatistiques:
+    nb_clients: int
+    nb_comptes: int
+    total_depots: Decimal
+
+
+class FauxServiceAdmin:
+    """Service minimal : deux clients, deux comptes, et la trace des appels reçus."""
+
+    def __init__(self) -> None:
+        self.refuser = False  # True : se comporte comme si l'utilisateur n'était pas admin
+        self.recherches: list[tuple[str, str, str]] = []
+        self.clients = {
+            2: User("Dupont", "Alice", "alice@exemple.fr", "0612345678", "1 rue de Paris",
+                    date(2000, 5, 17), "hash", id=2),
+            3: User("Martin", "Bob", "bob@exemple.fr", "0698765432", "2 rue de Lyon",
+                    date(1999, 1, 1), "hash", id=3),
+        }
+        self.comptes = {
+            10: creer_compte("COURANT", proprietaire_id=2, id=10, solde=Decimal("500.00"),
+                             iban="FR76-KPBK-0000-0000-0000-0000-001", date_creation=INSTANT),
+            11: creer_compte("PEL", proprietaire_id=3, id=11,
+                             iban="FR76-KPBK-0000-0000-0000-0000-002", date_creation=INSTANT),
+        }
+        self.transactions = [
+            Transaction(type=TypeTransaction.DEPOT, montant=Decimal("500.00"), date=INSTANT,
+                        compte_destinataire_id=10, libelle="Salaire", id=1),
+        ]
+
+    def _acces(self) -> None:
+        if self.refuser:
+            raise AccesRefuseError()
+
+    def _compte(self, compte_id: int) -> CompteBancaire:
+        self._acces()
+        if compte_id not in self.comptes:
+            raise CompteIntrouvableError()
+        return self.comptes[compte_id]
+
+    def _client(self, client_id: int) -> User:
+        self._acces()
+        if client_id not in self.clients:
+            raise KampusBankError("Client introuvable")
+        return self.clients[client_id]
+
+    def lister_clients(self) -> list[User]:
+        self._acces()
+        return list(self.clients.values())
+
+    def detail_client(self, client_id: int) -> tuple[User, list[CompteBancaire]]:
+        return self._client(client_id), self.comptes_du_client(client_id)
+
+    def modifier_client(self, client_id: int, nom: str, prenom: str, email: str,
+                        telephone: str, adresse: str, date_naissance: date) -> User:
+        modifie = replace(self._client(client_id), nom=nom, prenom=prenom, email=email,
+                          telephone=telephone, adresse=adresse, date_naissance=date_naissance)
+        self.clients[client_id] = modifie
+        return modifie
+
+    def supprimer_client(self, client_id: int) -> None:
+        self._client(client_id)
+        del self.clients[client_id]
+
+    def rechercher_clients(self, nom: str = "", email: str = "",
+                           numero_compte: str = "") -> list[User]:
+        self._acces()
+        self.recherches.append((nom, email, numero_compte))
+        return [c for c in self.clients.values() if nom.lower() in c.nom.lower()]
+
+    def lister_comptes(self) -> list[CompteBancaire]:
+        self._acces()
+        return list(self.comptes.values())
+
+    def comptes_du_client(self, client_id: int) -> list[CompteBancaire]:
+        self._acces()
+        return [c for c in self.comptes.values() if c.proprietaire_id == client_id]
+
+    def bloquer_compte(self, compte_id: int) -> None:
+        self._compte(compte_id).bloquer()
+
+    def debloquer_compte(self, compte_id: int) -> None:
+        self._compte(compte_id).debloquer()
+
+    def historique_compte(self, compte_id: int) -> list[Transaction]:
+        self._compte(compte_id)
+        return [t for t in self.transactions if t.compte_id == compte_id]
+
+    def annuler_derniere_operation(self, compte_id: int) -> list[Transaction]:
+        derniere = self.historique_compte(compte_id)[-1]
+        self._compte(compte_id).debiter(derniere.montant)
+        annulation = Transaction(type=TypeTransaction.ANNULATION, montant=derniere.montant,
+                                 date=INSTANT, compte_source_id=compte_id,
+                                 transaction_annulee_id=derniere.id, id=2)
+        self.transactions.append(annulation)
+        return [annulation]
+
+    def statistiques(self) -> FaussesStatistiques:
+        self._acces()
+        return FaussesStatistiques(len(self.clients), len(self.comptes), Decimal("1500.00"))
+
+
+@pytest.fixture
+def service() -> FauxServiceAdmin:
+    return FauxServiceAdmin()
+
+
+@pytest.fixture
+def ctrl(service: FauxServiceAdmin, nav: FauxNavigateur) -> ControleurAdmin:
+    return ControleurAdmin(service, nav)
+
+
+# ---------- Clients ----------
+
+
+def test_sans_critere_tous_les_clients(ctrl: ControleurAdmin, service: FauxServiceAdmin) -> None:
+    assert [c.nom for c in ctrl.rechercher_clients()] == ["Dupont", "Martin"]
+    assert [c.nom for c in ctrl.rechercher_clients("  ")] == ["Dupont", "Martin"]
+    assert service.recherches == []
+
+
+def test_recherche_transmet_les_criteres_combines(ctrl: ControleurAdmin,
+                                                  service: FauxServiceAdmin) -> None:
+    (ligne,) = ctrl.rechercher_clients(" mart ", "bob", "002")
+    assert (ligne.id, ligne.prenom) == (3, "Bob")
+    assert service.recherches == [("mart", "bob", "002")]
+
+
+def test_recherche_refusee_affiche_le_message(ctrl: ControleurAdmin, service: FauxServiceAdmin,
+                                              nav: FauxNavigateur) -> None:
+    service.refuser = True
+    assert ctrl.rechercher_clients() == []
+    assert nav.erreurs == ["Accès refusé"]
+
+
+def test_fiche_client(ctrl: ControleurAdmin, nav: FauxNavigateur) -> None:
+    fiche = ctrl.fiche_client(2)
+    assert fiche is not None
+    assert (fiche.nom, fiche.date_naissance) == ("Dupont", "17/05/2000")
+    assert ctrl.fiche_client(99) is None
+    assert nav.erreurs == ["Client introuvable"]
