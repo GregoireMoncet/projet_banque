@@ -5,6 +5,7 @@ Injection des dépendances par le constructeur, sans bibliothèque.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from kampusbank.config.configuration import (
@@ -64,7 +65,9 @@ def creer_depot(config: Configuration) -> Depot:
     return fabrique(config)
 
 
-def construire_services(config: Configuration) -> Services:
+def construire_services(
+    config: Configuration, horloge: Callable[[], datetime] = datetime.now
+) -> Services:
     """Crée le dépôt, la session et les services, puis l'administrateur initial."""
     depot = creer_depot(config)
     session = Session()
@@ -73,6 +76,7 @@ def construire_services(config: Configuration) -> Services:
         session,
         max_echecs=config.max_echecs_connexion,
         duree_blocage=config.duree_blocage,
+        horloge=horloge,
     )
     admin = config.admin_initial
     auth.creer_admin_si_absent(
@@ -87,16 +91,17 @@ def construire_services(config: Configuration) -> Services:
     return Services(
         session=session,
         auth=auth,
-        clients=ClientService(depot, session),
-        comptes=CompteService(depot, session),
+        clients=ClientService(depot, session, horloge),
+        comptes=CompteService(depot, session, horloge),
         operations=OperationService(
             depot,
             session,
             montant_minimum=config.montant_minimum,
             plafond_retrait=config.plafond_retrait,
+            horloge=horloge,
         ),
         historique=HistoriqueService(depot, session),
-        admin=AdminService(depot, session),
+        admin=AdminService(depot, session, horloge),
     )
 
 
