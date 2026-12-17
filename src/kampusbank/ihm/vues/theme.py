@@ -120,7 +120,8 @@ def _configurer_styles(racine: tk.Tk) -> None:
                   fieldbackground=[("readonly", "white")], background=[("active", PAPIER_FONCE)],
                   selectbackground=[("readonly", "white")],
                   selectforeground=[("readonly", ENCRE)])
-    racine.option_add("*TCombobox*Listbox.font", TEXTE)
+    for classe in ("TEntry", "TCombobox", "TCombobox*Listbox"):
+        racine.option_add(f"*{classe}.font", TEXTE)
     racine.option_add("*TCombobox*Listbox.background", "white")
     racine.option_add("*TCombobox*Listbox.foreground", ENCRE)
     racine.option_add("*TCombobox*Listbox.selectBackground", ENCRE)
@@ -131,7 +132,7 @@ def _configurer_styles(racine: tk.Tk) -> None:
     style.map("Treeview", background=[("selected", ENCRE)], foreground=[("selected", PAPIER)])
     style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
     style.configure("Treeview.Heading", background=CARTE, foreground=GRIS, font=CODE,
-                    relief="flat", padding="4p")
+                    relief="flat", padding="1p 4p")
     style.map("Treeview.Heading", background=[("active", CARTE)])
 
     style.configure("Vertical.TScrollbar", background=FILET, troughcolor=CARTE,
@@ -145,8 +146,8 @@ def _configurer_styles(racine: tk.Tk) -> None:
 def _style_bouton(style: ttk.Style, nom: str, *, fond: str, texte: str, survol: str,
                   texte_survol: str, bord: str) -> None:
     style.configure(nom, background=fond, foreground=texte, font=TEXTE_GRAS, bordercolor=bord,
-                    lightcolor=fond, darkcolor=fond, relief="flat", padding="12p 6p",
+                    lightcolor=fond, darkcolor=fond, relief="solid", padding="12p 6p",
                     anchor="center")
     style.map(nom, background=[("active", survol)], foreground=[("active", texte_survol)],
               lightcolor=[("active", survol)], darkcolor=[("active", survol)],
-              relief=[("pressed", "flat")])
+              relief=[("pressed", "solid")])
