@@ -16,7 +16,7 @@ from kampusbank.domaine.user import User
 
 MOT_DE_PASSE = "Demo1234"  # le même pour tous les clients de démonstration
 DEBUT = datetime(2026, 9, 1, 9, 15)
-ENTRE_DEUX_OPERATIONS = timedelta(days=2, hours=1, minutes=10)
+ENTRE_DEUX_OPERATIONS = timedelta(days=2, minutes=10)
 
 # (nom, prénom, email, téléphone, adresse, date de naissance)
 CLIENTS: tuple[tuple[str, str, str, str, str, date], ...] = (
