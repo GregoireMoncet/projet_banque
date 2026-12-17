@@ -69,6 +69,17 @@ class FicheProfil:
     role: str
 
 
+@dataclass(frozen=True)
+class LigneClient:
+    """Un client, prêt à afficher dans une liste."""
+
+    id: int
+    nom: str
+    prenom: str
+    email: str
+    telephone: str
+
+
 def formater_montant(montant: Decimal, signe: bool = False) -> str:
     """1234.5 -> « 1 234,50 € » (« +1 234,50 € » avec signe=True)."""
     texte = f"{abs(montant):,.2f}".replace(",", " ").replace(".", ",")
@@ -120,4 +131,15 @@ def fiche_profil(utilisateur: User) -> FicheProfil:
         adresse=utilisateur.adresse,
         date_naissance=formater_date(utilisateur.date_naissance),
         role="Administrateur" if utilisateur.admin else "Client",
+    )
+
+
+def ligne_client(client: User) -> LigneClient:
+    """Prépare un client pour l'affichage en liste."""
+    return LigneClient(
+        id=client.id,
+        nom=client.nom,
+        prenom=client.prenom,
+        email=client.email,
+        telephone=client.telephone,
     )
