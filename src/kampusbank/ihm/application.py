@@ -3,6 +3,7 @@ from tkinter import messagebox
 
 from kampusbank.ihm.controleurs.ensemble import Controleurs
 from kampusbank.ihm.vues import theme
+from kampusbank.ihm.vues.vue_admin import VueAdmin
 from kampusbank.ihm.vues.vue_connexion import VueConnexion
 from kampusbank.ihm.vues.vue_inscription import VueInscription
 from kampusbank.ihm.vues.vue_tableau_bord import VueTableauBord
@@ -38,6 +39,14 @@ class Application(tk.Tk):
     def afficher_espace_client(self) -> None:
         """Affiche l'espace de l'utilisateur connecté."""
         self._remplacer_vue(VueTableauBord(self, self._ctrl()))
+
+    def afficher_espace_admin(self) -> None:
+        """Affiche l'espace administrateur (l'espace client s'il n'est pas branché)."""
+        controleurs = self._ctrl()
+        if controleurs.admin is None:
+            self.afficher_espace_client()
+        else:
+            self._remplacer_vue(VueAdmin(self, controleurs.admin, controleurs.auth))
 
     def afficher_erreur(self, message: str) -> None:
         """Affiche une boîte de dialogue d'erreur."""
