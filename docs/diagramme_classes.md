@@ -105,7 +105,7 @@ classDiagram
     class OperationService {
         +deposer(compte_id, montant, libelle) Transaction
         +retirer(compte_id, montant, libelle) Transaction
-        +virer(source_id, iban, montant, libelle) tuple
+        +virer(source_id, iban, montant, libelle) list
     }
     class HistoriqueService {
         +historique(compte_id, type_, debut, fin) list
