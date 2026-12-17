@@ -3,6 +3,8 @@
 import tkinter as tk
 from collections.abc import Iterator
 from dataclasses import replace
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from tkinter import ttk
 from types import TracebackType
@@ -12,10 +14,8 @@ import pytest
 from kampusbank.assemblage import Services, construire_controleurs, construire_services
 from kampusbank.config.configuration import charger_configuration
 from kampusbank.ihm.application import Application
-from kampusbank.ihm.controleurs.controleur_admin import ControleurAdmin
 from kampusbank.ihm.vues.notification import Notification
 from tests.conftest import MOT_DE_PASSE
-from tests.test_controleur_admin import FauxServiceAdmin
 
 CONFIG = charger_configuration(Path(__file__).parent.parent / "kampusbank.toml")
 
@@ -40,9 +40,7 @@ def fenetre(services: Services) -> Iterator[Application]:
         erreurs.append(erreur)
 
     application.report_callback_exception = noter
-    controleurs = construire_controleurs(services, application)
-    admin = ControleurAdmin(FauxServiceAdmin(), application)
-    application.brancher(replace(controleurs, admin=admin))
+    application.brancher(construire_controleurs(services, application))
     application.afficher_connexion()
     application.update()
     yield application
@@ -111,15 +109,34 @@ def test_erreur_de_connexion_affichee(fenetre: Application) -> None:
     assert message(fenetre) == "Erreur Identifiants invalides"
 
 
-def test_admin_arrive_dans_son_espace(fenetre: Application) -> None:
+def test_parcours_administrateur(fenetre: Application, services: Services,
+                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    services.auth.inscrire("Martin", "Bob", "bob@exemple.fr", "0698765432", "2 rue de Lyon",
+                           date(1999, 1, 1), MOT_DE_PASSE)
+    services.auth.connecter("bob@exemple.fr", MOT_DE_PASSE)
+    compte = services.comptes.ouvrir_compte("COURANT")
+    services.operations.deposer(compte.id, Decimal("80.00"), "Erreur de saisie")
+    services.auth.deconnecter()
+
     remplir(fenetre, CONFIG.admin_initial.email, CONFIG.admin_initial.mot_de_passe)
     cliquer(fenetre, "Se connecter")
-    cliquer(fenetre, "Comptes")
-    cliquer(fenetre, "Bloquer")
-    assert "Compte bloqué" in message(fenetre)
-    cliquer(fenetre, "Statistiques")
-    cliquer(fenetre, "Clients")
-    remplir(fenetre, "mart")
+    remplir(fenetre, "mart", "bob@", "", "Martinez")  # 3 critères, puis le nom de la fiche
     cliquer(fenetre, "Rechercher")
+    remplir(fenetre, "mart", "bob@", "", "Martinez")
     cliquer(fenetre, "Enregistrer")
     assert "Client mis à jour" in message(fenetre)
+    assert [c.nom for c in services.admin.lister_clients()] == ["Martinez"]
+
+    monkeypatch.setattr(fenetre, "confirmer", lambda _question: True)
+    cliquer(fenetre, "Comptes")
+    cliquer(fenetre, "Annuler la dernière opération")
+    assert services.admin.lister_comptes()[0].solde == Decimal("0.00")
+    cliquer(fenetre, "Bloquer")
+    assert not services.admin.lister_comptes()[0].est_actif
+    cliquer(fenetre, "Débloquer")
+    assert services.admin.lister_comptes()[0].est_actif
+    cliquer(fenetre, "Statistiques")
+
+    cliquer(fenetre, "Clients")
+    cliquer(fenetre, "Supprimer")
+    assert services.admin.lister_clients() == []

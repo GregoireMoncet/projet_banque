@@ -1,6 +1,6 @@
 from kampusbank.domaine import validation
 from kampusbank.domaine.exceptions import KampusBankError
-from kampusbank.ihm.controleurs.navigation import Navigateur, NavigateurAdmin
+from kampusbank.ihm.controleurs.navigation import Navigateur
 from kampusbank.service.auth_service import AuthService
 
 
@@ -22,7 +22,7 @@ class ControleurAuth:
         except KampusBankError as e:
             self._navigateur.afficher_erreur(str(e))
             return
-        if utilisateur.admin and isinstance(self._navigateur, NavigateurAdmin):
+        if utilisateur.admin:
             self._navigateur.afficher_espace_admin()
         else:
             self._navigateur.afficher_espace_client()

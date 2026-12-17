@@ -1,4 +1,4 @@
-from typing import Protocol, runtime_checkable
+from typing import Protocol
 
 
 class Navigateur(Protocol):
@@ -17,7 +17,11 @@ class Navigateur(Protocol):
         ...
 
     def afficher_espace_client(self) -> None:
-        """Affiche l'espace de l'utilisateur connecté."""
+        """Affiche l'espace du client connecté."""
+        ...
+
+    def afficher_espace_admin(self) -> None:
+        """Affiche l'espace de l'administrateur connecté."""
         ...
 
     def afficher_erreur(self, message: str) -> None:
@@ -30,13 +34,4 @@ class Navigateur(Protocol):
 
     def confirmer(self, message: str) -> bool:
         """Pose une question oui/non à l'utilisateur."""
-        ...
-
-
-@runtime_checkable
-class NavigateurAdmin(Navigateur, Protocol):
-    """Navigateur qui sait aussi afficher l'espace administrateur."""
-
-    def afficher_espace_admin(self) -> None:
-        """Affiche l'espace de l'administrateur connecté."""
         ...

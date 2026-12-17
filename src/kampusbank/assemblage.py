@@ -14,6 +14,7 @@ from kampusbank.config.configuration import (
 )
 from kampusbank.domaine.exceptions import ConfigurationError
 from kampusbank.ihm.application import Application
+from kampusbank.ihm.controleurs.controleur_admin import ControleurAdmin
 from kampusbank.ihm.controleurs.controleur_auth import ControleurAuth
 from kampusbank.ihm.controleurs.controleur_client import ControleurClient
 from kampusbank.ihm.controleurs.controleur_compte import ControleurCompte
@@ -116,4 +117,5 @@ def construire_controleurs(services: Services, navigateur: Navigateur) -> Contro
         comptes=ControleurCompte(services.comptes, navigateur),
         operations=ControleurOperation(services.operations, navigateur),
         historique=ControleurHistorique(services.historique, services.comptes, navigateur),
+        admin=ControleurAdmin(services.admin, navigateur),
     )

@@ -287,17 +287,10 @@ def test_statistiques(ctrl: ControleurAdmin, service: FauxServiceAdmin,
 # ---------- Redirection après connexion ----------
 
 
-class FauxNavigateurAdmin(FauxNavigateur):
-    """Faux navigateur qui connaît l'espace administrateur."""
-
-    def afficher_espace_admin(self) -> None:
-        self.ecran = "espace_admin"
-
-
-def test_connexion_redirige_selon_le_role(auth: AuthService, client: User) -> None:
+def test_connexion_redirige_selon_le_role(auth: AuthService, client: User,
+                                          nav: FauxNavigateur) -> None:
     auth.creer_admin_si_absent("Admin", "Kampus", "admin@exemple.fr", "0100000000",
                                "1 place de la Banque", date(1990, 1, 1), MOT_DE_PASSE)
-    nav = FauxNavigateurAdmin()
     controleur = ControleurAuth(auth, nav)
     controleur.connecter("admin@exemple.fr", MOT_DE_PASSE)
     assert nav.ecran == "espace_admin"

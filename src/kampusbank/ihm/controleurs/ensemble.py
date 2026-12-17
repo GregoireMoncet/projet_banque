@@ -17,4 +17,4 @@ class Controleurs:
     comptes: ControleurCompte
     operations: ControleurOperation
     historique: ControleurHistorique
-    admin: ControleurAdmin | None = None  # None tant que l'assemblage ne fournit pas AdminService
+    admin: ControleurAdmin

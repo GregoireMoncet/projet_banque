@@ -43,12 +43,9 @@ class Application(tk.Tk):
         self._remplacer_vue(VueTableauBord(self, self._ctrl()))
 
     def afficher_espace_admin(self) -> None:
-        """Affiche l'espace administrateur (l'espace client s'il n'est pas branché)."""
+        """Affiche l'espace de l'administrateur connecté."""
         controleurs = self._ctrl()
-        if controleurs.admin is None:
-            self.afficher_espace_client()
-        else:
-            self._remplacer_vue(VueAdmin(self, controleurs.admin, controleurs.auth))
+        self._remplacer_vue(VueAdmin(self, controleurs.admin, controleurs.auth))
 
     def afficher_erreur(self, message: str) -> None:
         """Affiche un message d'erreur en bas de la fenêtre."""
