@@ -24,28 +24,28 @@ class VueOperations(Page):
         carte = Carte(self, "Dépôt")
         carte.grid(row=1, column=0, sticky="new", padx=MARGE, pady=(0, "12p"))
         self._depot_compte = SelecteurCompte(carte.corps)
-        empiler("Compte à créditer", self._depot_compte, 0, etendue=2)
+        empiler("Compte à créditer", self._depot_compte, 0, etendue=3)
         self._depot_montant, self._depot_libelle = self._montant_et_libelle(carte.corps, 2)
-        self._bouton(carte.corps, 4, "Déposer", self._deposer)
+        self._bouton(carte.corps, 3, "Déposer", self._deposer)
 
         # ----- Retrait -----
         carte = Carte(self, "Retrait")
         carte.grid(row=2, column=0, sticky="new", padx=MARGE, pady=(0, MARGE))
         self._retrait_compte = SelecteurCompte(carte.corps)
-        empiler("Compte à débiter", self._retrait_compte, 0, etendue=2)
+        empiler("Compte à débiter", self._retrait_compte, 0, etendue=3)
         self._retrait_montant, self._retrait_libelle = self._montant_et_libelle(carte.corps, 2)
-        self._bouton(carte.corps, 4, "Retirer", self._retirer)
+        self._bouton(carte.corps, 3, "Retirer", self._retirer)
 
         # ----- Virement -----
         carte = Carte(self, "Virement")
         carte.grid(row=1, column=1, rowspan=2, sticky="new", padx=(0, MARGE))
         self._virement_source = SelecteurCompte(carte.corps)
-        empiler("Compte à débiter", self._virement_source, 0, etendue=2)
+        empiler("Compte à débiter", self._virement_source, 0, etendue=3)
         # Liste modifiable : on choisit un de ses comptes ou on saisit un autre IBAN
         self._virement_iban = ttk.Combobox(carte.corps)
-        empiler("IBAN du destinataire", self._virement_iban, 2, etendue=2)
+        empiler("IBAN du destinataire", self._virement_iban, 2, etendue=3)
         self._virement_montant, self._virement_libelle = self._montant_et_libelle(carte.corps, 4)
-        self._bouton(carte.corps, 6, "Virer", self._virer)
+        self._bouton(carte.corps, 5, "Virer", self._virer)
 
         self.columnconfigure((0, 1), weight=1, uniform="cartes")
         self.rowconfigure(2, weight=1)
@@ -68,7 +68,7 @@ class VueOperations(Page):
     @staticmethod
     def _bouton(parent: ttk.Frame, ligne: int, texte: str, action: Callable[[], None]) -> None:
         ttk.Button(parent, text=texte, command=action).grid(
-            row=ligne, column=0, columnspan=2, sticky="ew", pady=("12p", "2p")
+            row=ligne, column=2, sticky="nsew", padx=("10p", 0)
         )
 
     def _deposer(self) -> None:

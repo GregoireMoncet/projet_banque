@@ -154,12 +154,12 @@ class PageComptes(Page):
             "iban": ("IBAN", 290),
             "statut": ("Statut", 80),
             "solde": ("Solde", 120),
-        }, hauteur=5, a_droite={"solde"})
-        self._tableau.pack(fill="both", expand=True)
+        }, hauteur=3, a_droite={"solde"})
         self._tableau.lier_selection(self._afficher_historique)
 
         actions = ttk.Frame(liste.corps)
-        actions.pack(fill="x", pady=("9p", 0))
+        actions.pack(side="bottom", fill="x", pady=("9p", 0))
+        self._tableau.pack(fill="both", expand=True)
         for texte, action in (
             ("Bloquer", controleur.bloquer_compte),
             ("Débloquer", controleur.debloquer_compte),
@@ -177,7 +177,7 @@ class PageComptes(Page):
             "type": ("Type", 150),
             "libelle": ("Libellé", 350),
             "montant": ("Montant", 120),
-        }, hauteur=4, a_droite={"montant"})
+        }, hauteur=3, a_droite={"montant"})
         self._historique.pack(fill="both", expand=True)
 
         self.columnconfigure(0, weight=1)

@@ -20,12 +20,12 @@ class Espace(tk.Frame):
         for texte, police in (("Kampus", theme.LOGO_SERIF), ("BANK", theme.LOGO_SANS)):
             tk.Label(entete, text=texte, font=police, background=theme.ENCRE,
                      foreground=theme.PAPIER, padx=0, borderwidth=0).pack(side="left")
-        self._menu = tk.Frame(entete, background=theme.ENCRE)
-        self._menu.pack(side="left", padx="24p")
         ttk.Button(entete, text="Se déconnecter", style="Menu.TButton",
                    command=deconnecter).pack(side="right")
         tk.Label(entete, textvariable=self.utilisateur, font=theme.CODE,
                  background=theme.ENCRE, foreground=theme.GRIS_CLAIR).pack(side="right", padx="9p")
+        self._menu = tk.Frame(entete, background=theme.ENCRE)
+        self._menu.pack(side="left", padx="24p")
 
         self.contenu = tk.Frame(self, background=theme.PAPIER)
         self.contenu.pack(fill="both", expand=True)

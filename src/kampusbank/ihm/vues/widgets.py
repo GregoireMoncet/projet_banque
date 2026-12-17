@@ -99,6 +99,8 @@ class Tableau(ttk.Frame):
             cote: Literal["e", "w"] = "e" if cle in a_droite else "w"
             self._arbre.heading(cle, text=titre, anchor=cote)
             self._arbre.column(cle, width=round(largeur * theme.echelle(self)), anchor=cote)
+        self._largeurs = {cle: largeur for cle, (_titre, largeur) in colonnes.items()}
+        self._arbre.bind("<Configure>", lambda e: self._repartir(e.width))
         defilement = ttk.Scrollbar(self, orient="vertical", command=self._arbre.yview)
         self._arbre.configure(yscrollcommand=defilement.set)
         self._arbre.pack(side="left", fill="both", expand=True)
@@ -109,6 +111,12 @@ class Tableau(ttk.Frame):
         self._arbre.delete(*self._arbre.get_children())
         for identifiant, valeurs in lignes:
             self._arbre.insert("", "end", iid=str(identifiant), values=list(valeurs))
+
+    def _repartir(self, disponible: int) -> None:
+        """Garde toutes les colonnes visibles, en proportion de leur largeur prévue."""
+        total = sum(self._largeurs.values())
+        for cle, largeur in self._largeurs.items():
+            self._arbre.column(cle, width=disponible * largeur // total)
 
     def selection(self) -> int | None:
         """Identifiant de la ligne sélectionnée, ou None."""
