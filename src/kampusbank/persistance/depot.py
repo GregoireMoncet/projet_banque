@@ -33,6 +33,14 @@ class Depot(ABC):
     def mettre_a_jour_user(self, user: User) -> None:
         """Remplace l'utilisateur enregistré qui a le même identifiant."""
 
+    @abstractmethod
+    def lister_users(self) -> list[User]:
+        """Renvoie tous les utilisateurs, par identifiant croissant."""
+
+    @abstractmethod
+    def supprimer_user(self, user_id: int) -> None:
+        """Supprime ensemble un utilisateur et ses comptes (l'historique est conservé)."""
+
     # ----- Comptes bancaires -----
 
     @abstractmethod
@@ -52,6 +60,10 @@ class Depot(ABC):
         """Renvoie les comptes d'un client, du plus ancien au plus récent."""
 
     @abstractmethod
+    def lister_comptes(self) -> list[CompteBancaire]:
+        """Renvoie tous les comptes, par identifiant croissant."""
+
+    @abstractmethod
     def mettre_a_jour_compte(self, compte: CompteBancaire) -> None:
         """Enregistre les modifications d'un compte existant (ex. blocage)."""
 
@@ -60,6 +72,10 @@ class Depot(ABC):
         """Supprime un compte (son historique est conservé)."""
 
     # ----- Transactions -----
+
+    @abstractmethod
+    def lister_transactions(self) -> list[Transaction]:
+        """Renvoie toutes les transactions, par identifiant croissant."""
 
     @abstractmethod
     def transactions_du_compte(self, compte_id: int) -> list[Transaction]:
@@ -71,5 +87,6 @@ class Depot(ABC):
     ) -> list[Transaction]:
         """Enregistre ensemble les comptes modifiés et les nouvelles transactions.
 
-        Tout est enregistré, ou rien (RG11). Renvoie les transactions avec leur identifiant.
+        Tout est enregistré, ou rien (RG11). Renvoie les transactions avec leur identifiant,
+        attribué dans l'ordre de la liste.
         """

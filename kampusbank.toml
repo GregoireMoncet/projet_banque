@@ -1,7 +1,7 @@
 # Configuration de KampusBank (EC7) : aucune de ces valeurs n'est écrite en dur dans le code.
 
 [persistance]
-type = "memoire"          # "memoire" (jalon 1), "json" (jalon 3) ou "mysql" (option)
+type = "json"             # "json" (fichier ci-dessous) ou "memoire" (rien n'est sauvegardé)
 
 [persistance.json]
 fichier = "data/kampusbank.json"

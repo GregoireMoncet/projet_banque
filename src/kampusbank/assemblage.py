@@ -22,7 +22,9 @@ from kampusbank.ihm.controleurs.controleur_operation import ControleurOperation
 from kampusbank.ihm.controleurs.ensemble import Controleurs
 from kampusbank.ihm.controleurs.navigation import Navigateur
 from kampusbank.persistance.depot import Depot
+from kampusbank.persistance.depot_json import DepotJson
 from kampusbank.persistance.depot_memoire import DepotMemoire
+from kampusbank.service.admin_service import AdminService
 from kampusbank.service.auth_service import AuthService
 from kampusbank.service.client_service import ClientService
 from kampusbank.service.compte_service import CompteService
@@ -30,9 +32,10 @@ from kampusbank.service.historique_service import HistoriqueService
 from kampusbank.service.operation_service import OperationService
 from kampusbank.service.session import Session
 
-# Ajouter un type de persistance = ajouter une entrée ici (EC6). "json" au jalon 3.
+# Ajouter un type de persistance = ajouter une entrée ici (EC6).
 FABRIQUES_DEPOT: dict[str, Callable[[Configuration], Depot]] = {
     "memoire": lambda _config: DepotMemoire(),
+    "json": lambda config: DepotJson(config.fichier_donnees),
 }
 
 
@@ -46,6 +49,7 @@ class Services:
     comptes: CompteService
     operations: OperationService
     historique: HistoriqueService
+    admin: AdminService
 
 
 def creer_depot(config: Configuration) -> Depot:
@@ -91,6 +95,7 @@ def construire_services(config: Configuration) -> Services:
             plafond_retrait=config.plafond_retrait,
         ),
         historique=HistoriqueService(depot, session),
+        admin=AdminService(depot, session),
     )
 
 

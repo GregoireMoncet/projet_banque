@@ -184,7 +184,38 @@ class TransactionInvalideError(KampusBankError):
         super().__init__(message)
 
 
+class AucuneOperationError(KampusBankError):
+    """RG13 : le compte n'a aucune opération à annuler."""
+
+    def __init__(self, message: str = "Aucune opération à annuler") -> None:
+        super().__init__(message)
+
+
+class AnnulationImpossibleError(KampusBankError):
+    """RG13 : la dernière opération du compte ne peut pas être annulée."""
+
+    def __init__(self, message: str = "Annulation impossible") -> None:
+        super().__init__(message)
+
+
+# ---------- Administration ----------
+
+
+class ClientIntrouvableError(KampusBankError):
+    """Aucun client ne correspond à l'identifiant donné."""
+
+    def __init__(self, message: str = "Client introuvable") -> None:
+        super().__init__(message)
+
+
 # ---------- Technique ----------
+
+
+class PersistanceError(KampusBankError):
+    """Les données n'ont pas pu être lues ou enregistrées."""
+
+    def __init__(self, message: str = "Erreur d'accès aux données") -> None:
+        super().__init__(message)
 
 
 class ConfigurationError(KampusBankError):
