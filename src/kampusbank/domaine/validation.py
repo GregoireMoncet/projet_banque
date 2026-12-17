@@ -17,6 +17,7 @@ from kampusbank.domaine.exceptions import (
 )
 
 FORMAT_DATE = "%d/%m/%Y"
+TAILLE_MAX_MOT_DE_PASSE = 72  # en octets : limite de l'algorithme bcrypt
 
 
 def valider_obligatoire(valeur: str, champ: str) -> None:
@@ -39,6 +40,10 @@ def valider_telephone(tel: str) -> None:
 
 def valider_mot_de_passe(mdp: str) -> None:
     """RG16 : au moins 8 caractères, dont 1 majuscule et 1 chiffre."""
+    if len(mdp.encode()) > TAILLE_MAX_MOT_DE_PASSE:
+        raise MotDePasseInvalideError(
+            f"Le mot de passe est trop long ({TAILLE_MAX_MOT_DE_PASSE} octets au maximum)"
+        )
     if not re.fullmatch(r"(?=.*[A-Z])(?=.*\d).{8,}", mdp):
         raise MotDePasseInvalideError(
             "Le mot de passe doit contenir au moins 8 caractères, "
@@ -86,6 +91,7 @@ def valider_infos_personnelles(
 
 
 CENTIME = Decimal("0.01")
+MONTANT_MAX = Decimal("9999999999999.99")  # limite technique : DECIMAL(15, 2) en base
 
 
 def valider_montant(montant: Decimal) -> None:
@@ -94,6 +100,8 @@ def valider_montant(montant: Decimal) -> None:
         raise MontantInvalideError("Le montant doit être un nombre")
     if montant <= 0:
         raise MontantInvalideError("Le montant doit être strictement positif")
+    if montant > MONTANT_MAX:
+        raise MontantInvalideError("Le montant est trop grand")
     if montant != montant.quantize(CENTIME):
         raise MontantInvalideError("Le montant ne peut pas avoir plus de 2 décimales")
 

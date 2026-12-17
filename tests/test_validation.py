@@ -63,6 +63,7 @@ def test_rg16_mot_de_passe_valide(mdp: str) -> None:
         "sansmajuscule1",  # pas de majuscule
         "SansChiffre",  # pas de chiffre
         "",
+        "A1" + "é" * 36,  # plus de 72 octets : bcrypt refuse
     ],
 )
 def test_rg16_mot_de_passe_invalide(mdp: str) -> None:
@@ -110,7 +111,7 @@ def test_rg17_montant_valide(montant: str) -> None:
     valider_montant(Decimal(montant))
 
 
-@pytest.mark.parametrize("montant", ["0", "-5", "10.555", "0.001", "NaN", "Infinity"])
+@pytest.mark.parametrize("montant", ["0", "-5", "10.555", "0.001", "NaN", "Infinity", "1e40"])
 def test_rg17_montant_invalide(montant: str) -> None:
     with pytest.raises(exceptions.MontantInvalideError):
         valider_montant(Decimal(montant))
