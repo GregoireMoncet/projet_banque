@@ -123,12 +123,3 @@ class Tableau(ttk.Frame):
     def lier_selection(self, action: Callable[[], object]) -> None:
         """Appelle `action()` quand la sélection change."""
         self._arbre.bind("<<TreeviewSelect>>", lambda _e: action())
-
-
-def champ(parent: tk.Misc, ligne: int, libelle: str, variable: tk.StringVar,
-          largeur: int = 30, masque: bool = False, colonne: int = 0) -> ttk.Entry:
-    """Ajoute un libellé et une zone de saisie sur une ligne d'une grille."""
-    ttk.Label(parent, text=libelle).grid(row=ligne, column=colonne, sticky="w", padx=5, pady=3)
-    entree = ttk.Entry(parent, textvariable=variable, width=largeur, show="•" if masque else "")
-    entree.grid(row=ligne, column=colonne + 1, sticky="w", padx=5, pady=3)
-    return entree
