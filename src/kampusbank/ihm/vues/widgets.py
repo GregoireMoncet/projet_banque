@@ -1,10 +1,52 @@
 """Petits composants Tkinter réutilisés par plusieurs vues."""
 
 import tkinter as tk
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from tkinter import ttk
+from typing import Literal
 
 from kampusbank.ihm.controleurs.presentation import LigneCompte
+from kampusbank.ihm.vues import theme
+from kampusbank.ihm.vues.fond_topo import FondTopo
+
+MARGE = "24p"
+
+
+class Page(FondTopo):
+    """Page d'un espace : un grand titre sur le fond topographique, puis des cartes.
+
+    Les cartes se placent avec grid, à partir de la ligne 1.
+    """
+
+    def __init__(self, parent: tk.Misc, titre: str) -> None:
+        super().__init__(parent)
+        self.create_text(self.winfo_fpixels(MARGE), self.winfo_fpixels("16p"), text=titre,
+                         anchor="nw", font=theme.TITRE, fill=theme.ENCRE)
+        self.rowconfigure(0, minsize="76p")
+
+    def rafraichir(self) -> None:
+        """Recharge les données affichées ; à redéfinir si la page en a."""
+
+
+class Carte(ttk.Frame):
+    """Bloc opaque avec une bordure fine et un titre ; le contenu va dans `corps`."""
+
+    def __init__(self, parent: tk.Misc, titre: str = "") -> None:
+        super().__init__(parent, style="Carte.TFrame", padding="16p 12p")
+        if titre:
+            ttk.Label(self, text=titre, style="Titre.TLabel").pack(anchor="w", pady=(0, "6p"))
+        self.corps = ttk.Frame(self)
+        self.corps.pack(fill="both", expand=True)
+
+
+def empiler(libelle: str, widget: tk.Widget, ligne: int, colonne: int = 0,
+            etendue: int = 1) -> None:
+    """Place un widget dans une grille, avec son libellé juste au-dessus."""
+    marge = (0 if colonne == 0 else "10p", 0)
+    ttk.Label(widget.master, text=libelle, style="Discret.TLabel").grid(
+        row=ligne, column=colonne, columnspan=etendue, sticky="w", padx=marge, pady=("6p", "2p")
+    )
+    widget.grid(row=ligne + 1, column=colonne, columnspan=etendue, sticky="ew", padx=marge)
 
 
 class SelecteurCompte(ttk.Combobox):
@@ -48,14 +90,15 @@ class Tableau(ttk.Frame):
     """Treeview avec barre de défilement ; chaque ligne est identifiée par un id."""
 
     def __init__(self, parent: tk.Misc, colonnes: dict[str, tuple[str, int]],
-                 hauteur: int = 10) -> None:
-        """`colonnes` : {clé: (titre, largeur)}."""
+                 hauteur: int = 10, a_droite: Collection[str] = ()) -> None:
+        """`colonnes` : {clé: (titre, largeur)} ; `a_droite` : clés alignées à droite."""
         super().__init__(parent)
         self._arbre = ttk.Treeview(self, columns=list(colonnes), show="headings",
                                    height=hauteur, selectmode="browse")
         for cle, (titre, largeur) in colonnes.items():
-            self._arbre.heading(cle, text=titre)
-            self._arbre.column(cle, width=largeur, anchor="w")
+            cote: Literal["e", "w"] = "e" if cle in a_droite else "w"
+            self._arbre.heading(cle, text=titre, anchor=cote)
+            self._arbre.column(cle, width=round(largeur * theme.echelle(self)), anchor=cote)
         defilement = ttk.Scrollbar(self, orient="vertical", command=self._arbre.yview)
         self._arbre.configure(yscrollcommand=defilement.set)
         self._arbre.pack(side="left", fill="both", expand=True)
