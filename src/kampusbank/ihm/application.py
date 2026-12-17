@@ -3,6 +3,7 @@ from tkinter import messagebox
 
 from kampusbank.ihm.controleurs.ensemble import Controleurs
 from kampusbank.ihm.vues import theme
+from kampusbank.ihm.vues.notification import Notification
 from kampusbank.ihm.vues.vue_admin import VueAdmin
 from kampusbank.ihm.vues.vue_connexion import VueConnexion
 from kampusbank.ihm.vues.vue_inscription import VueInscription
@@ -21,6 +22,7 @@ class Application(tk.Tk):
         self._dimensionner(largeur=1180, hauteur=760)
         self._controleurs: Controleurs | None = None
         self._vue: tk.Widget | None = None
+        self._notification: Notification | None = None
 
     def brancher(self, controleurs: Controleurs) -> None:
         """Relie les contrôleurs à la fenêtre (appelé par l'assemblage)."""
@@ -49,12 +51,12 @@ class Application(tk.Tk):
             self._remplacer_vue(VueAdmin(self, controleurs.admin, controleurs.auth))
 
     def afficher_erreur(self, message: str) -> None:
-        """Affiche une boîte de dialogue d'erreur."""
-        messagebox.showerror("Erreur", message, parent=self)
+        """Affiche un message d'erreur en bas de la fenêtre."""
+        self._notifier(message, erreur=True)
 
     def afficher_info(self, message: str) -> None:
-        """Affiche une boîte de dialogue d'information."""
-        messagebox.showinfo("KampusBank", message, parent=self)
+        """Affiche un message d'information en bas de la fenêtre."""
+        self._notifier(message, erreur=False)
 
     def confirmer(self, message: str) -> bool:
         """Pose une question oui/non."""
@@ -66,6 +68,11 @@ class Application(tk.Tk):
         if self._controleurs is None:
             raise RuntimeError("Contrôleurs non branchés : appeler brancher() d'abord")
         return self._controleurs
+
+    def _notifier(self, message: str, erreur: bool) -> None:
+        if self._notification is not None and self._notification.winfo_exists():
+            self._notification.destroy()
+        self._notification = Notification(self, message, erreur)
 
     def _dimensionner(self, largeur: int, hauteur: int) -> None:
         """Centre la fenêtre, à l'échelle de l'écran et sans en dépasser."""
@@ -80,3 +87,5 @@ class Application(tk.Tk):
             self._vue.destroy()
         self._vue = vue
         vue.pack(fill="both", expand=True)
+        if self._notification is not None and self._notification.winfo_exists():
+            self._notification.lift()  # un message survit au changement d'écran
