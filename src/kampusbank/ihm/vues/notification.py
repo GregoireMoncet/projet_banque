@@ -10,11 +10,10 @@ class Notification(tk.Frame):
     DUREE_ERREUR_MS = 8000
 
     def __init__(self, parent: tk.Misc, message: str, erreur: bool = False) -> None:
-        fond, texte = (theme.ENCRE, theme.PAPIER) if erreur else ("white", theme.ENCRE)
-        super().__init__(parent, background=fond, highlightthickness=2,
-                         highlightbackground=theme.ENCRE, padx="15p", pady="9p", cursor="hand2")
+        fond, texte = (theme.ERREUR if erreur else theme.SUCCES), "white"
+        super().__init__(parent, background=fond, padx="15p", pady="9p", cursor="hand2")
         etiquettes = (
-            tk.Label(self, text="Erreur" if erreur else "C'est fait", font=theme.TITRE_CARTE,
+            tk.Label(self, text="Erreur" if erreur else "Confirmation", font=theme.TITRE_CARTE,
                      background=fond, foreground=texte),
             tk.Label(self, text=message, font=theme.TEXTE, background=fond, foreground=texte,
                      justify="left", wraplength="330p"),
