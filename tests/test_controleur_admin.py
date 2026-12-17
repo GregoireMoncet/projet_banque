@@ -17,7 +17,9 @@ from kampusbank.domaine.fabrique_comptes import creer_compte
 from kampusbank.domaine.transaction import Transaction
 from kampusbank.domaine.user import User
 from kampusbank.ihm.controleurs.controleur_admin import ControleurAdmin
-from tests.conftest import FauxNavigateur
+from kampusbank.ihm.controleurs.controleur_auth import ControleurAuth
+from kampusbank.service.auth_service import AuthService
+from tests.conftest import MOT_DE_PASSE, FauxNavigateur
 
 INSTANT = datetime(2026, 1, 1, 12, 0)
 
@@ -280,3 +282,25 @@ def test_statistiques(ctrl: ControleurAdmin, service: FauxServiceAdmin,
     service.refuser = True
     assert ctrl.statistiques() is None
     assert nav.erreurs == ["Accès refusé"]
+
+
+# ---------- Redirection après connexion ----------
+
+
+class FauxNavigateurAdmin(FauxNavigateur):
+    """Faux navigateur qui connaît l'espace administrateur."""
+
+    def afficher_espace_admin(self) -> None:
+        self.ecran = "espace_admin"
+
+
+def test_connexion_redirige_selon_le_role(auth: AuthService, client: User) -> None:
+    auth.creer_admin_si_absent("Admin", "Kampus", "admin@exemple.fr", "0100000000",
+                               "1 place de la Banque", date(1990, 1, 1), MOT_DE_PASSE)
+    nav = FauxNavigateurAdmin()
+    controleur = ControleurAuth(auth, nav)
+    controleur.connecter("admin@exemple.fr", MOT_DE_PASSE)
+    assert nav.ecran == "espace_admin"
+    controleur.deconnecter()
+    controleur.connecter(client.email, MOT_DE_PASSE)
+    assert nav.ecran == "espace_client"

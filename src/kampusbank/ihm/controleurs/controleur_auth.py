@@ -1,6 +1,6 @@
 from kampusbank.domaine import validation
 from kampusbank.domaine.exceptions import KampusBankError
-from kampusbank.ihm.controleurs.navigation import Navigateur
+from kampusbank.ihm.controleurs.navigation import Navigateur, NavigateurAdmin
 from kampusbank.service.auth_service import AuthService
 
 
@@ -16,13 +16,16 @@ class ControleurAuth:
         self._navigateur = navigateur
 
     def connecter(self, email: str, mot_de_passe: str) -> None:
-        """Tente une connexion puis affiche l'espace client ou l'erreur."""
+        """Tente une connexion puis affiche l'espace selon le rôle, ou l'erreur."""
         try:
-            self._auth.connecter(email, mot_de_passe)
+            utilisateur = self._auth.connecter(email, mot_de_passe)
         except KampusBankError as e:
             self._navigateur.afficher_erreur(str(e))
             return
-        self._navigateur.afficher_espace_client()
+        if utilisateur.admin and isinstance(self._navigateur, NavigateurAdmin):
+            self._navigateur.afficher_espace_admin()
+        else:
+            self._navigateur.afficher_espace_client()
 
     def inscrire(
         self,

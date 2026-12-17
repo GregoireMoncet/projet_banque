@@ -1,4 +1,4 @@
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 
 class Navigateur(Protocol):
@@ -30,4 +30,13 @@ class Navigateur(Protocol):
 
     def confirmer(self, message: str) -> bool:
         """Pose une question oui/non à l'utilisateur."""
+        ...
+
+
+@runtime_checkable
+class NavigateurAdmin(Navigateur, Protocol):
+    """Navigateur qui sait aussi afficher l'espace administrateur."""
+
+    def afficher_espace_admin(self) -> None:
+        """Affiche l'espace de l'administrateur connecté."""
         ...
