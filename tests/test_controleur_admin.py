@@ -250,3 +250,20 @@ def test_historique_compte(ctrl: ControleurAdmin, nav: FauxNavigateur) -> None:
     assert nav.erreurs == []
     assert ctrl.historique_compte(99) == []
     assert nav.erreurs == ["Compte introuvable"]
+
+
+def test_annuler_derniere_operation(ctrl: ControleurAdmin, nav: FauxNavigateur) -> None:
+    nav.reponse = False
+    assert not ctrl.annuler_derniere_operation(10)
+    assert len(ctrl.historique_compte(10)) == 1
+    nav.reponse = True
+    assert ctrl.annuler_derniere_operation(10)
+    assert ctrl.lister_comptes()[0].solde == "0,00 €"
+    assert ctrl.historique_compte(10)[0].type == "Annulation"
+    assert nav.infos == ["Dernière opération annulée"]
+
+
+def test_annuler_sans_selection_ou_refuse(ctrl: ControleurAdmin, nav: FauxNavigateur) -> None:
+    assert not ctrl.annuler_derniere_operation(None)
+    assert not ctrl.annuler_derniere_operation(99)
+    assert nav.erreurs == ["Sélectionnez d'abord un compte", "Compte introuvable"]

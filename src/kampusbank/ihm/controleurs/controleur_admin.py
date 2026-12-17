@@ -123,6 +123,19 @@ class ControleurAdmin:
         recentes = sorted(transactions, key=lambda t: (t.date, t.id), reverse=True)
         return [ligne_transaction(t, ibans) for t in recentes]
 
+    def annuler_derniere_operation(self, compte_id: int | None) -> bool:
+        """Annule la dernière opération d'un compte, après confirmation (RG13)."""
+        if compte_id is None:
+            return self._erreur("Sélectionnez d'abord un compte")
+        if not self._navigateur.confirmer("Annuler la dernière opération de ce compte ?"):
+            return False
+        try:
+            self._admin.annuler_derniere_operation(compte_id)
+        except KampusBankError as e:
+            return self._erreur(str(e))
+        self._navigateur.afficher_info("Dernière opération annulée")
+        return True
+
     # ----- interne -----
 
     def _changer_statut(self, compte_id: int | None, action: Callable[[int], None],
