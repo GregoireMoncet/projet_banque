@@ -19,6 +19,7 @@ class VueAdmin(Espace):
         self.utilisateur.set("Administration")
         self.ajouter("Clients", PageClients(self.contenu, controleur, self.rafraichir))
         self.ajouter("Comptes", PageComptes(self.contenu, controleur, self.rafraichir))
+        self.ajouter("Statistiques", PageStatistiques(self.contenu, controleur))
         self.rafraichir()
 
 
@@ -204,3 +205,32 @@ class PageComptes(Page):
     def _executer(self, action: Callable[[int | None], bool]) -> None:
         if action(self._tableau.selection()):
             self._apres_modification()
+
+
+class PageStatistiques(Page):
+    """Chiffres clés de la banque."""
+
+    CHIFFRES: tuple[tuple[str, str], ...] = (
+        ("nb_clients", "Clients"),
+        ("nb_comptes", "Comptes"),
+        ("total_depots", "Somme des dépôts"),
+    )
+
+    def __init__(self, parent: tk.Misc, controleur: ControleurAdmin) -> None:
+        super().__init__(parent, "Statistiques")
+        self._controleur = controleur
+        self._valeurs = {cle: tk.StringVar(value="—") for cle, _libelle in self.CHIFFRES}
+        for colonne, (cle, libelle) in enumerate(self.CHIFFRES):
+            carte = Carte(self)
+            carte.grid(row=1, column=colonne, sticky="ew",
+                       padx=(MARGE if colonne == 0 else 0, MARGE))
+            ttk.Label(carte.corps, text=libelle, style="Discret.TLabel").pack(anchor="w")
+            ttk.Label(carte.corps, textvariable=self._valeurs[cle],
+                      style="Chiffre.TLabel").pack(anchor="w")
+            self.columnconfigure(colonne, weight=1)
+
+    def rafraichir(self) -> None:
+        """Recharge les chiffres."""
+        fiche = self._controleur.statistiques()
+        for cle, variable in self._valeurs.items():
+            variable.set(getattr(fiche, cle) if fiche else "—")
