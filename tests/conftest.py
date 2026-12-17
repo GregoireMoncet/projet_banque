@@ -164,6 +164,9 @@ class FauxNavigateur:
     def afficher_espace_client(self) -> None:
         self.ecran = "espace_client"
 
+    def afficher_espace_admin(self) -> None:
+        self.ecran = "espace_admin"
+
     def afficher_erreur(self, message: str) -> None:
         self.erreurs.append(message)
 

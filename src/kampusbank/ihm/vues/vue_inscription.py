@@ -2,9 +2,11 @@ import tkinter as tk
 from tkinter import ttk
 
 from kampusbank.ihm.controleurs.controleur_auth import ControleurAuth
+from kampusbank.ihm.vues.fond_topo import FondTopo
+from kampusbank.ihm.vues.widgets import Carte, empiler
 
 
-class VueInscription(ttk.Frame):
+class VueInscription(FondTopo):
     """Formulaire d'inscription : aucune vérification ici, tout passe par le contrôleur."""
 
     CHAMPS: tuple[tuple[str, str, bool], ...] = (
@@ -20,28 +22,30 @@ class VueInscription(ttk.Frame):
     )
 
     def __init__(self, parent: tk.Misc, controleur: ControleurAuth) -> None:
-        super().__init__(parent, padding=30)
+        super().__init__(parent)
         self._controleur = controleur
         self._valeurs: dict[str, tk.StringVar] = {}
 
-        ttk.Label(self, text="Créer un compte", style="Titre.TLabel").grid(
-            row=0, column=0, columnspan=2, pady=(0, 20)
-        )
+        carte = Carte(self, "Créer un compte")
+        carte.place(relx=0.5, rely=0.5, anchor="center", width="520p")
+        formulaire = carte.corps
+        formulaire.columnconfigure((0, 1), weight=1, uniform="champs")
 
-        for ligne, (cle, libelle, masque) in enumerate(self.CHAMPS, start=1):
+        for index, (cle, libelle, masque) in enumerate(self.CHAMPS):
             variable = tk.StringVar()
             self._valeurs[cle] = variable
-            ttk.Label(self, text=libelle).grid(row=ligne, column=0, sticky="w", pady=4)
-            ttk.Entry(
-                self, textvariable=variable, width=32, show="•" if masque else ""
-            ).grid(row=ligne, column=1, pady=4)
+            champ = ttk.Entry(formulaire, textvariable=variable, show="•" if masque else "")
+            empiler(libelle, champ, ligne=index // 2 * 2, colonne=index % 2)
+            if index == 0:
+                champ.focus_set()
 
-        suite = len(self.CHAMPS) + 1
-        ttk.Button(self, text="S'inscrire", command=self._inscrire).grid(
-            row=suite, column=0, columnspan=2, sticky="ew", pady=(20, 5)
+        suite = len(self.CHAMPS)
+        ttk.Button(formulaire, text="Retour", style="Secondaire.TButton",
+                   command=controleur.aller_connexion).grid(
+            row=suite, column=0, sticky="ew", pady=("18p", "4p")
         )
-        ttk.Button(self, text="Retour", command=controleur.aller_connexion).grid(
-            row=suite + 1, column=0, columnspan=2, sticky="ew"
+        ttk.Button(formulaire, text="S'inscrire", command=self._inscrire).grid(
+            row=suite, column=1, sticky="ew", padx=("10p", 0), pady=("18p", "4p")
         )
 
     def _inscrire(self) -> None:

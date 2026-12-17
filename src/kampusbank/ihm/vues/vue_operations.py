@@ -4,60 +4,51 @@ from tkinter import ttk
 
 from kampusbank.ihm.controleurs.controleur_compte import ControleurCompte
 from kampusbank.ihm.controleurs.controleur_operation import ControleurOperation
-from kampusbank.ihm.vues.widgets import SelecteurCompte, champ
+from kampusbank.ihm.vues.widgets import MARGE, Carte, Page, SelecteurCompte, empiler
 
 
-class VueOperations(ttk.Frame):
-    """Onglet « Opérations » : dépôt, retrait et virement.
+class VueOperations(Page):
+    """Page « Opérations » : dépôt, retrait et virement.
 
     Aucune vérification ici : les saisies (texte) sont transmises au contrôleur.
     """
 
     def __init__(self, parent: tk.Misc, controleur: ControleurOperation,
                  comptes: ControleurCompte, apres_modification: Callable[[], None]) -> None:
-        super().__init__(parent, padding=15)
+        super().__init__(parent, "Opérations")
         self._controleur = controleur
         self._comptes = comptes
         self._apres_modification = apres_modification
 
         # ----- Dépôt -----
-        cadre = ttk.LabelFrame(self, text="Dépôt", padding=10)
-        cadre.grid(row=0, column=0, sticky="ew", pady=(0, 10))
-        self._depot_compte = self._ligne_compte(cadre, "Compte à créditer")
-        self._depot_montant, self._depot_libelle = tk.StringVar(), tk.StringVar()
-        champ(cadre, 1, "Montant (€)", self._depot_montant, largeur=15)
-        champ(cadre, 2, "Libellé (facultatif)", self._depot_libelle)
-        ttk.Button(cadre, text="Déposer", command=self._deposer).grid(
-            row=3, column=1, sticky="w", padx=5, pady=(5, 0)
-        )
+        carte = Carte(self, "Dépôt")
+        carte.grid(row=1, column=0, sticky="new", padx=MARGE, pady=(0, "12p"))
+        self._depot_compte = SelecteurCompte(carte.corps)
+        empiler("Compte à créditer", self._depot_compte, 0, etendue=3)
+        self._depot_montant, self._depot_libelle = self._montant_et_libelle(carte.corps, 2)
+        self._bouton(carte.corps, 3, "Déposer", self._deposer)
 
         # ----- Retrait -----
-        cadre = ttk.LabelFrame(self, text="Retrait", padding=10)
-        cadre.grid(row=1, column=0, sticky="ew", pady=(0, 10))
-        self._retrait_compte = self._ligne_compte(cadre, "Compte à débiter")
-        self._retrait_montant, self._retrait_libelle = tk.StringVar(), tk.StringVar()
-        champ(cadre, 1, "Montant (€)", self._retrait_montant, largeur=15)
-        champ(cadre, 2, "Libellé (facultatif)", self._retrait_libelle)
-        ttk.Button(cadre, text="Retirer", command=self._retirer).grid(
-            row=3, column=1, sticky="w", padx=5, pady=(5, 0)
-        )
+        carte = Carte(self, "Retrait")
+        carte.grid(row=2, column=0, sticky="new", padx=MARGE, pady=(0, MARGE))
+        self._retrait_compte = SelecteurCompte(carte.corps)
+        empiler("Compte à débiter", self._retrait_compte, 0, etendue=3)
+        self._retrait_montant, self._retrait_libelle = self._montant_et_libelle(carte.corps, 2)
+        self._bouton(carte.corps, 3, "Retirer", self._retirer)
 
         # ----- Virement -----
-        cadre = ttk.LabelFrame(self, text="Virement", padding=10)
-        cadre.grid(row=2, column=0, sticky="ew")
-        self._virement_source = self._ligne_compte(cadre, "Compte à débiter")
-        ttk.Label(cadre, text="IBAN du destinataire").grid(row=1, column=0, sticky="w", padx=5)
+        carte = Carte(self, "Virement")
+        carte.grid(row=1, column=1, rowspan=2, sticky="new", padx=(0, MARGE))
+        self._virement_source = SelecteurCompte(carte.corps)
+        empiler("Compte à débiter", self._virement_source, 0, etendue=3)
         # Liste modifiable : on choisit un de ses comptes ou on saisit un autre IBAN
-        self._virement_iban = ttk.Combobox(cadre, width=40)
-        self._virement_iban.grid(row=1, column=1, sticky="w", padx=5, pady=3)
-        self._virement_montant, self._virement_libelle = tk.StringVar(), tk.StringVar()
-        champ(cadre, 2, "Montant (€)", self._virement_montant, largeur=15)
-        champ(cadre, 3, "Libellé (facultatif)", self._virement_libelle)
-        ttk.Button(cadre, text="Virer", command=self._virer).grid(
-            row=4, column=1, sticky="w", padx=5, pady=(5, 0)
-        )
+        self._virement_iban = ttk.Combobox(carte.corps)
+        empiler("IBAN du destinataire", self._virement_iban, 2, etendue=3)
+        self._virement_montant, self._virement_libelle = self._montant_et_libelle(carte.corps, 4)
+        self._bouton(carte.corps, 5, "Virer", self._virer)
 
-        self.columnconfigure(0, weight=1)
+        self.columnconfigure((0, 1), weight=1, uniform="cartes")
+        self.rowconfigure(2, weight=1)
 
     def rafraichir(self) -> None:
         """Recharge les listes de comptes."""
@@ -67,11 +58,18 @@ class VueOperations(ttk.Frame):
         self._virement_iban["values"] = [ligne.iban for ligne in lignes]
 
     @staticmethod
-    def _ligne_compte(cadre: ttk.LabelFrame, libelle: str) -> SelecteurCompte:
-        ttk.Label(cadre, text=libelle).grid(row=0, column=0, sticky="w", padx=5, pady=3)
-        selecteur = SelecteurCompte(cadre)
-        selecteur.grid(row=0, column=1, sticky="w", padx=5, pady=3)
-        return selecteur
+    def _montant_et_libelle(parent: ttk.Frame, ligne: int) -> tuple[tk.StringVar, tk.StringVar]:
+        montant, libelle = tk.StringVar(), tk.StringVar()
+        empiler("Montant (€)", ttk.Entry(parent, textvariable=montant, width=12), ligne)
+        empiler("Libellé (facultatif)", ttk.Entry(parent, textvariable=libelle), ligne, colonne=1)
+        parent.columnconfigure(1, weight=1)
+        return montant, libelle
+
+    @staticmethod
+    def _bouton(parent: ttk.Frame, ligne: int, texte: str, action: Callable[[], None]) -> None:
+        ttk.Button(parent, text=texte, command=action).grid(
+            row=ligne, column=2, sticky="nsew", padx=("10p", 0)
+        )
 
     def _deposer(self) -> None:
         if self._controleur.deposer(self._depot_compte.compte_id(),

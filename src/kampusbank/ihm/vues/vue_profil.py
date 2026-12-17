@@ -3,11 +3,11 @@ from collections.abc import Callable
 from tkinter import ttk
 
 from kampusbank.ihm.controleurs.controleur_client import ControleurClient
-from kampusbank.ihm.vues.widgets import champ
+from kampusbank.ihm.vues.widgets import MARGE, Carte, Page, empiler
 
 
-class VueProfil(ttk.Frame):
-    """Onglet « Profil » : informations personnelles modifiables."""
+class VueProfil(Page):
+    """Page « Profil » : informations personnelles modifiables."""
 
     CHAMPS: tuple[tuple[str, str], ...] = (
         ("nom", "Nom"),
@@ -20,26 +20,28 @@ class VueProfil(ttk.Frame):
 
     def __init__(self, parent: tk.Misc, controleur: ControleurClient,
                  apres_modification: Callable[[], None]) -> None:
-        super().__init__(parent, padding=15)
+        super().__init__(parent, "Profil")
         self._controleur = controleur
         self._apres_modification = apres_modification
         self._valeurs = {cle: tk.StringVar() for cle, _libelle in self.CHAMPS}
         self._role = tk.StringVar()
 
-        cadre = ttk.LabelFrame(self, text="Mes informations", padding=10)
-        cadre.grid(row=0, column=0, sticky="nw")
-        for ligne, (cle, libelle) in enumerate(self.CHAMPS):
-            champ(cadre, ligne, libelle, self._valeurs[cle], largeur=40)
-        ttk.Label(cadre, text="Rôle").grid(row=len(self.CHAMPS), column=0, sticky="w", padx=5)
-        ttk.Label(cadre, textvariable=self._role).grid(
-            row=len(self.CHAMPS), column=1, sticky="w", padx=5, pady=3
-        )
+        carte = Carte(self, "Mes informations")
+        carte.grid(row=1, column=0, sticky="nw", padx=MARGE)
+        zone = carte.corps
+        zone.columnconfigure((0, 1), weight=1, uniform="champs", minsize="230p")
+        for index, (cle, libelle) in enumerate(self.CHAMPS):
+            champ = ttk.Entry(zone, textvariable=self._valeurs[cle])
+            empiler(libelle, champ, ligne=index // 2 * 2, colonne=index % 2)
+        suite = len(self.CHAMPS)
+        empiler("Rôle", ttk.Label(zone, textvariable=self._role), suite)
 
-        boutons = ttk.Frame(cadre)
-        boutons.grid(row=len(self.CHAMPS) + 1, column=1, sticky="w", pady=(10, 0))
-        ttk.Button(boutons, text="Enregistrer", command=self._enregistrer).pack(side="left",
-                                                                                padx=5)
-        ttk.Button(boutons, text="Annuler", command=self.rafraichir).pack(side="left")
+        ttk.Button(zone, text="Annuler", style="Secondaire.TButton",
+                   command=self.rafraichir).grid(row=suite + 2, column=0, sticky="ew",
+                                                 pady=("18p", "4p"))
+        ttk.Button(zone, text="Enregistrer", command=self._enregistrer).grid(
+            row=suite + 2, column=1, sticky="ew", padx=("10p", 0), pady=("18p", "4p")
+        )
 
     def rafraichir(self) -> None:
         """Remplit le formulaire avec le profil enregistré."""

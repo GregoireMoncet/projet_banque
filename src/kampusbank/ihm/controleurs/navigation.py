@@ -17,7 +17,11 @@ class Navigateur(Protocol):
         ...
 
     def afficher_espace_client(self) -> None:
-        """Affiche l'espace de l'utilisateur connecté."""
+        """Affiche l'espace du client connecté."""
+        ...
+
+    def afficher_espace_admin(self) -> None:
+        """Affiche l'espace de l'administrateur connecté."""
         ...
 
     def afficher_erreur(self, message: str) -> None:
