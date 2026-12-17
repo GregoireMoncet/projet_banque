@@ -84,7 +84,7 @@ def test_solde_total(ctrl_comptes: ControleurCompte, courant: CompteBancaire,
 def test_ouvrir_compte(ctrl_comptes: ControleurCompte, nav: FauxNavigateur,
                        client_connecte: User) -> None:
     assert ctrl_comptes.ouvrir("PEL")
-    assert [l.type for l in ctrl_comptes.lister()] == ["Plan Épargne Logement"]
+    assert [c.type for c in ctrl_comptes.lister()] == ["Plan Épargne Logement"]
     assert nav.infos[0].startswith("Plan Épargne Logement ouvert : FR76-KPBK-")
 
 
@@ -170,7 +170,7 @@ def test_historique(ctrl_historique: ControleurHistorique, ctrl_operations: Cont
                     courant: CompteBancaire) -> None:
     ctrl_operations.retirer(courant.id, "30", "Courses")
     lignes = ctrl_historique.rechercher(None, None, "", "")
-    assert [(l.type, l.montant, l.libelle) for l in lignes] == [
+    assert [(t.type, t.montant, t.libelle) for t in lignes] == [
         ("Retrait", "-30,00 €", "Courses"),
         ("Dépôt", "+500,00 €", "Approvisionnement"),
     ]

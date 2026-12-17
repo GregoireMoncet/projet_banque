@@ -47,15 +47,15 @@ class CarteBancaire(FondTopo):
                 self.create_line(*arc, fill=theme.GRIS_CLAIR)  # adoucit l'escalier des pixels
 
     def _dessiner_puce(self, x: float, y: float, zoom: float) -> None:
-        l, h, r = 40 * zoom, 29 * zoom, 6 * zoom
-        droite, bas = x + l, y + h
+        w, h, r = 40 * zoom, 29 * zoom, 6 * zoom
+        droite, bas = x + w, y + h
         contour = [(x + r, y), (droite - r, y), (droite, y), (droite, y + r),
                    (droite, bas - r), (droite, bas), (droite - r, bas), (x + r, bas),
                    (x, bas), (x, bas - r), (x, y + r), (x, y)]
         self.create_polygon(*contour, smooth=True, fill=theme.OR, outline="")
         for part in (0.35, 0.65):
             self.create_line(x, y + h * part, droite, y + h * part, fill=theme.ENCRE)
-        self.create_rectangle(x + l * 0.32, y + h * 0.2, x + l * 0.68, y + h * 0.8,
+        self.create_rectangle(x + w * 0.32, y + h * 0.2, x + w * 0.68, y + h * 0.8,
                               fill=theme.OR, outline=theme.ENCRE)
 
     def _dessiner_sans_contact(self, x: float, y: float, zoom: float) -> None:

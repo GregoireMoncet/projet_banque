@@ -77,7 +77,9 @@ def charger_configuration(chemin: Path = FICHIER_PAR_DEFAUT) -> Configuration:
     except KeyError as e:
         raise ConfigurationError(f"Paramètre manquant dans {chemin} : {e}") from e
     if configuration.plafond_retrait < configuration.montant_minimum:
-        raise ConfigurationError("« plafond_retrait » doit être au moins égal à « montant_minimum »")
+        raise ConfigurationError(
+            "« plafond_retrait » doit être au moins égal à « montant_minimum »"
+        )
     return configuration
 
 

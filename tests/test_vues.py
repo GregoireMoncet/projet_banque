@@ -26,13 +26,27 @@ def services() -> Services:
     return construire_services(replace(CONFIG, type_persistance="memoire"))
 
 
+def ouvrir_application(essais: int = 5) -> Application:
+    """Ouvre la fenêtre ; le test est sauté seulement s'il n'y a pas d'écran.
+
+    Sous Windows, Tk échoue parfois au hasard quand on ouvre beaucoup de fenêtres
+    à la suite dans le même programme : il suffit de réessayer.
+    """
+    for _ in range(essais - 1):
+        try:
+            return Application()
+        except tk.TclError:
+            continue
+    try:
+        return Application()
+    except tk.TclError as e:
+        pytest.skip(f"pas d'affichage graphique : {e}")
+
+
 @pytest.fixture
 def fenetre(services: Services) -> Iterator[Application]:
     """Application ouverte sur l'écran de connexion ; toute erreur Tkinter fait échouer."""
-    try:
-        application = Application()
-    except tk.TclError as e:
-        pytest.skip(f"pas d'affichage graphique : {e}")
+    application = ouvrir_application()
     erreurs: list[BaseException] = []
 
     def noter(_type: type[BaseException], erreur: BaseException,

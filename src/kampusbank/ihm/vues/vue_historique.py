@@ -68,7 +68,7 @@ class VueHistorique(Page):
             self._compte.compte_id(), type_code, self._debut.get(), self._fin.get()
         )
         self._tableau.remplir([
-            (l.id, (l.date, l.type, l.compte, l.libelle, l.montant)) for l in lignes
+            (t.id, (t.date, t.type, t.compte, t.libelle, t.montant)) for t in lignes
         ])
 
     def _reinitialiser(self) -> None:
