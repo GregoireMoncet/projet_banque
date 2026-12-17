@@ -1,5 +1,6 @@
 import tkinter as tk
 from collections.abc import Callable
+from functools import partial
 from tkinter import ttk
 
 from kampusbank.ihm.controleurs.controleur_admin import ControleurAdmin
@@ -17,6 +18,7 @@ class VueAdmin(Espace):
         super().__init__(parent, auth.deconnecter)
         self.utilisateur.set("Administration")
         self.ajouter("Clients", PageClients(self.contenu, controleur, self.rafraichir))
+        self.ajouter("Comptes", PageComptes(self.contenu, controleur, self.rafraichir))
         self.rafraichir()
 
 
@@ -131,4 +133,74 @@ class PageClients(Page):
 
     def _supprimer(self) -> None:
         if self._controleur.supprimer_client(self._tableau.selection()):
+            self._apres_modification()
+
+
+class PageComptes(Page):
+    """Tous les comptes : blocage, historique et annulation de la dernière opération."""
+
+    def __init__(self, parent: tk.Misc, controleur: ControleurAdmin,
+                 apres_modification: Callable[[], None]) -> None:
+        super().__init__(parent, "Comptes")
+        self._controleur = controleur
+        self._apres_modification = apres_modification
+
+        liste = Carte(self)
+        liste.grid(row=1, column=0, sticky="nsew", padx=MARGE, pady=(0, "12p"))
+        self._tableau = Tableau(liste.corps, {
+            "titulaire": ("Titulaire", 200),
+            "type": ("Type", 180),
+            "iban": ("IBAN", 290),
+            "statut": ("Statut", 80),
+            "solde": ("Solde", 120),
+        }, hauteur=5, a_droite={"solde"})
+        self._tableau.pack(fill="both", expand=True)
+        self._tableau.lier_selection(self._afficher_historique)
+
+        actions = ttk.Frame(liste.corps)
+        actions.pack(fill="x", pady=("9p", 0))
+        for texte, action in (
+            ("Bloquer", controleur.bloquer_compte),
+            ("Débloquer", controleur.debloquer_compte),
+            ("Annuler la dernière opération", controleur.annuler_derniere_operation),
+        ):
+            ttk.Button(actions, text=texte, style="Secondaire.TButton",
+                       command=partial(self._executer, action)).pack(
+                side="left", padx=(0, "6p")
+            )
+
+        historique = Carte(self, "Historique du compte")
+        historique.grid(row=2, column=0, sticky="nsew", padx=MARGE, pady=(0, MARGE))
+        self._historique = Tableau(historique.corps, {
+            "date": ("Date", 150),
+            "type": ("Type", 150),
+            "libelle": ("Libellé", 350),
+            "montant": ("Montant", 120),
+        }, hauteur=4, a_droite={"montant"})
+        self._historique.pack(fill="both", expand=True)
+
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure((1, 2), weight=1)
+
+    def rafraichir(self) -> None:
+        """Recharge les comptes en gardant si possible celui qui est sélectionné."""
+        selection = self._tableau.selection()
+        comptes = self._controleur.lister_comptes()
+        self._tableau.remplir([
+            (c.id, (c.titulaire, c.type, c.iban, c.statut, c.solde)) for c in comptes
+        ])
+        ids = [c.id for c in comptes]
+        if selection in ids:
+            self._tableau.selectionner(selection)
+        elif ids:
+            self._tableau.selectionner(ids[0])
+        self._afficher_historique()
+
+    def _afficher_historique(self) -> None:
+        compte_id = self._tableau.selection()
+        lignes = [] if compte_id is None else self._controleur.historique_compte(compte_id)
+        self._historique.remplir([(t.id, (t.date, t.type, t.libelle, t.montant)) for t in lignes])
+
+    def _executer(self, action: Callable[[int | None], bool]) -> None:
+        if action(self._tableau.selection()):
             self._apres_modification()
