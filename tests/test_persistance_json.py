@@ -14,6 +14,7 @@ from kampusbank.domaine.enums import StatutCompte, TypeTransaction
 from kampusbank.domaine.fabrique_comptes import creer_compte
 from kampusbank.domaine.transaction import Transaction
 from kampusbank.domaine.user import User
+from kampusbank.persistance import depot_json
 from kampusbank.persistance.depot import Depot
 from kampusbank.persistance.depot_json import DepotJson
 from kampusbank.persistance.depot_memoire import DepotMemoire
@@ -188,6 +189,7 @@ def test_rg11_echec_d_ecriture_rien_ne_change(fichier: Path,
         raise PermissionError("fichier verrouillé")
 
     monkeypatch.setattr(Path, "replace", en_panne)
+    monkeypatch.setattr(depot_json, "PAUSE_ENTRE_ESSAIS", 0)
     compte.crediter(Decimal("10.10"))
     with pytest.raises(exceptions.PersistanceError):
         depot.enregistrer_operation([compte], [un_depot(compte)])
@@ -195,3 +197,21 @@ def test_rg11_echec_d_ecriture_rien_ne_change(fichier: Path,
     assert depot.lister_comptes()[0].solde == Decimal("0.00")
     assert depot.lister_transactions() == []
     assert fichier.read_text(encoding="utf-8") == avant
+
+
+def test_fichier_verrouille_un_instant(fichier: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """OneDrive ou un antivirus bloque parfois le fichier un court instant : on réessaie."""
+    depot = DepotJson(fichier)
+    vrai_replace = Path.replace
+    refus = iter([PermissionError("fichier verrouillé")] * 3)
+
+    def bloque_trois_fois(self: Path, cible: Path) -> Path:
+        erreur = next(refus, None)
+        if erreur is not None:
+            raise erreur
+        return vrai_replace(self, cible)
+
+    monkeypatch.setattr(Path, "replace", bloque_trois_fois)
+    monkeypatch.setattr(depot_json, "PAUSE_ENTRE_ESSAIS", 0)
+    zoe = depot.ajouter_user(un_user())
+    assert DepotJson(fichier).lister_users() == [zoe]

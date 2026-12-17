@@ -1,4 +1,5 @@
 import json
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict
@@ -14,6 +15,9 @@ from kampusbank.domaine.fabrique_comptes import creer_compte
 from kampusbank.domaine.transaction import Transaction
 from kampusbank.domaine.user import User
 from kampusbank.persistance.depot_memoire import DepotMemoire
+
+ESSAIS_REMPLACEMENT = 20
+PAUSE_ENTRE_ESSAIS = 0.05  # en secondes
 
 
 class DepotJson(DepotMemoire):
@@ -108,7 +112,7 @@ class DepotJson(DepotMemoire):
             temporaire.write_text(
                 json.dumps(donnees, ensure_ascii=False, indent=2), encoding="utf-8"
             )
-            temporaire.replace(self._chemin)
+            _remplacer(temporaire, self._chemin)
         except OSError as e:
             raise PersistanceError(f"Impossible d'enregistrer les données : {e}") from e
 
@@ -128,6 +132,21 @@ class DepotJson(DepotMemoire):
             raise PersistanceError(f"Impossible de lire {self._chemin} : {e}") from e
         except (ValueError, KeyError, TypeError, ArithmeticError, KampusBankError) as e:
             raise PersistanceError(f"Fichier de données illisible : {self._chemin}") from e
+
+
+def _remplacer(source: Path, cible: Path) -> None:
+    """Remplace `cible` par `source`, en réessayant si Windows refuse.
+
+    OneDrive ou un antivirus peut ouvrir le fichier pendant quelques millisecondes :
+    Windows interdit alors de le remplacer.
+    """
+    for _ in range(ESSAIS_REMPLACEMENT - 1):
+        try:
+            source.replace(cible)
+            return
+        except PermissionError:
+            time.sleep(PAUSE_ENTRE_ESSAIS)
+    source.replace(cible)  # dernier essai : l'erreur remonte
 
 
 # ----- Conversions : Decimal en texte, dates en ISO, Enum par leur valeur -----
