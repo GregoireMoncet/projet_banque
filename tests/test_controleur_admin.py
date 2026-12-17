@@ -267,3 +267,16 @@ def test_annuler_sans_selection_ou_refuse(ctrl: ControleurAdmin, nav: FauxNaviga
     assert not ctrl.annuler_derniere_operation(None)
     assert not ctrl.annuler_derniere_operation(99)
     assert nav.erreurs == ["Sélectionnez d'abord un compte", "Compte introuvable"]
+
+
+# ---------- Statistiques ----------
+
+
+def test_statistiques(ctrl: ControleurAdmin, service: FauxServiceAdmin,
+                      nav: FauxNavigateur) -> None:
+    fiche = ctrl.statistiques()
+    assert fiche is not None
+    assert (fiche.nb_clients, fiche.nb_comptes, fiche.total_depots) == ("2", "2", "1 500,00 €")
+    service.refuser = True
+    assert ctrl.statistiques() is None
+    assert nav.erreurs == ["Accès refusé"]

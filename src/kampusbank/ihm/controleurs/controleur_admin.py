@@ -5,10 +5,12 @@ from kampusbank.domaine.exceptions import KampusBankError
 from kampusbank.ihm.controleurs.navigation import Navigateur
 from kampusbank.ihm.controleurs.presentation import (
     FicheProfil,
+    FicheStatistiques,
     LigneClient,
     LigneCompteAdmin,
     LigneTransaction,
     fiche_profil,
+    fiche_statistiques,
     ligne_client,
     ligne_compte_admin,
     ligne_transaction,
@@ -135,6 +137,16 @@ class ControleurAdmin:
             return self._erreur(str(e))
         self._navigateur.afficher_info("Dernière opération annulée")
         return True
+
+    # ----- Statistiques -----
+
+    def statistiques(self) -> FicheStatistiques | None:
+        """Chiffres clés de la banque (None si l'accès est refusé)."""
+        try:
+            return fiche_statistiques(self._admin.statistiques())
+        except KampusBankError as e:
+            self._navigateur.afficher_erreur(str(e))
+            return None
 
     # ----- interne -----
 
