@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from kampusbank.domaine import validation
 from kampusbank.domaine.exceptions import KampusBankError
 from kampusbank.ihm.controleurs.navigation import Navigateur
@@ -100,7 +102,26 @@ class ControleurAdmin:
             return []
         return [ligne_compte_admin(c, titulaires) for c in comptes]
 
+    def bloquer_compte(self, compte_id: int | None) -> bool:
+        """Bloque un compte : plus aucune transaction possible (RG7)."""
+        return self._changer_statut(compte_id, self._admin.bloquer_compte, "Compte bloqué")
+
+    def debloquer_compte(self, compte_id: int | None) -> bool:
+        """Débloque un compte."""
+        return self._changer_statut(compte_id, self._admin.debloquer_compte, "Compte débloqué")
+
     # ----- interne -----
+
+    def _changer_statut(self, compte_id: int | None, action: Callable[[int], None],
+                        message: str) -> bool:
+        if compte_id is None:
+            return self._erreur("Sélectionnez d'abord un compte")
+        try:
+            action(compte_id)
+        except KampusBankError as e:
+            return self._erreur(str(e))
+        self._navigateur.afficher_info(message)
+        return True
 
     def _erreur(self, message: str) -> bool:
         self._navigateur.afficher_erreur(message)

@@ -227,3 +227,17 @@ def test_lister_comptes_refuse(ctrl: ControleurAdmin, service: FauxServiceAdmin,
     service.refuser = True
     assert ctrl.lister_comptes() == []
     assert nav.erreurs == ["Accès refusé"]
+
+
+def test_bloquer_puis_debloquer(ctrl: ControleurAdmin, nav: FauxNavigateur) -> None:
+    assert ctrl.bloquer_compte(10)
+    assert ctrl.lister_comptes()[0].statut == "Bloqué"
+    assert ctrl.debloquer_compte(10)
+    assert ctrl.lister_comptes()[0].statut == "Actif"
+    assert nav.infos == ["Compte bloqué", "Compte débloqué"]
+
+
+def test_bloquer_sans_selection_ou_inconnu(ctrl: ControleurAdmin, nav: FauxNavigateur) -> None:
+    assert not ctrl.bloquer_compte(None)
+    assert not ctrl.debloquer_compte(99)
+    assert nav.erreurs == ["Sélectionnez d'abord un compte", "Compte introuvable"]
