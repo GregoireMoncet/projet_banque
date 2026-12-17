@@ -117,7 +117,8 @@ classDiagram
         +statistiques() Statistiques
     }
     Depot <|-- DepotMemoire
-    Depot <|-- DepotJson
+    DepotMemoire <|-- DepotJson
+    Depot <|-- DepotMysql
     AuthService --> Depot
     AuthService --> Session
     ClientService --> Depot
