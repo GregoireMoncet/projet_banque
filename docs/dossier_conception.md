@@ -1,6 +1,6 @@
 # KampusBank : dossier de conception
 
-**Tom Galvan et Romain Lautard**
+**Tom Galvan, Romain Lautard, Gregoire Moncet et Yona Auerbach**
 
 Application de gestion bancaire en Python et Tkinter
 
@@ -238,5 +238,14 @@ Le code suit la PEP 8. Il est annoté partout et vérifié par `mypy` en mode `s
 ## 4. Organisation du travail
 
 Le projet a suivi les quatre jalons. À partir du jalon 3, Romain a pris en charge le service d'administration et la sauvegarde JSON, et Tom l'interface d'administration et le design. Les deux parties ont été développées sur des branches séparées, `jalon3-back` et `jalon3-front`, puis fusionnées dans `master`.
+
+Pour la présentation, chaque membre prend en charge une partie du projet :
+
+| Membre | Partie présentée | Fichiers principaux |
+| --- | --- | --- |
+| Yona | Inscription, connexion et validation des saisies | `domaine/validation.py`, `domaine/user.py`, `ihm/vues/vue_connexion.py` |
+| Gregoire | Types de compte, dépôt, retrait et virement | `domaine/compte_bancaire.py`, `domaine/fabrique_comptes.py`, `service/operation_service.py` |
+| Tom | Interface, modèle MVC et espace administrateur | `ihm/` |
+| Romain | Sauvegarde JSON et MySQL, annulation, assemblage | `persistance/`, `service/admin_service.py`, `assemblage.py` |
 
 Le diagramme de classes complet est un document séparé : `docs/diagramme_classes.md`, avec une version PDF.
