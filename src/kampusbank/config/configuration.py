@@ -5,7 +5,8 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-from kampusbank.domaine.exceptions import ConfigurationError
+from kampusbank.domaine.exceptions import ConfigurationError, MontantInvalideError
+from kampusbank.domaine.validation import valider_montant
 
 FICHIER_PAR_DEFAUT = Path("kampusbank.toml")
 
@@ -54,30 +55,58 @@ def charger_configuration(chemin: Path = FICHIER_PAR_DEFAUT) -> Configuration:
         securite: dict[str, Any] = donnees["securite"]
         admin: dict[str, Any] = donnees["admin_initial"]
         operations: dict[str, Any] = donnees["operations"]
-        return Configuration(
-            type_persistance=persistance["type"],
-            fichier_donnees=Path(persistance["json"]["fichier"]),
-            max_echecs_connexion=securite["max_echecs_connexion"],
-            duree_blocage=timedelta(minutes=securite["duree_blocage_minutes"]),
+        configuration = Configuration(
+            type_persistance=_lire_texte(persistance, "type"),
+            fichier_donnees=Path(_lire_texte(persistance["json"], "fichier")),
+            max_echecs_connexion=_lire_entier_positif(securite, "max_echecs_connexion"),
+            duree_blocage=timedelta(
+                minutes=_lire_entier_positif(securite, "duree_blocage_minutes")
+            ),
             montant_minimum=_lire_montant(operations, "montant_minimum"),
             plafond_retrait=_lire_montant(operations, "plafond_retrait"),
             admin_initial=AdminInitial(
-                nom=admin["nom"],
-                prenom=admin["prenom"],
-                email=admin["email"],
-                telephone=admin["telephone"],
-                adresse=admin["adresse"],
-                date_naissance=admin["date_naissance"],
-                mot_de_passe=admin["mot_de_passe"],
+                nom=_lire_texte(admin, "nom"),
+                prenom=_lire_texte(admin, "prenom"),
+                email=_lire_texte(admin, "email"),
+                telephone=_lire_texte(admin, "telephone"),
+                adresse=_lire_texte(admin, "adresse"),
+                date_naissance=_lire_date(admin, "date_naissance"),
+                mot_de_passe=_lire_texte(admin, "mot_de_passe"),
             ),
         )
     except KeyError as e:
         raise ConfigurationError(f"Paramètre manquant dans {chemin} : {e}") from e
+    if configuration.plafond_retrait < configuration.montant_minimum:
+        raise ConfigurationError("« plafond_retrait » doit être au moins égal à « montant_minimum »")
+    return configuration
+
+
+def _lire_texte(section: dict[str, Any], cle: str) -> str:
+    valeur = section[cle]
+    if not isinstance(valeur, str) or not valeur.strip():
+        raise ConfigurationError(f"« {cle} » doit être un texte non vide : {valeur!r}")
+    return valeur
+
+
+def _lire_entier_positif(section: dict[str, Any], cle: str) -> int:
+    valeur = section[cle]
+    if type(valeur) is not int or valeur <= 0:  # type() : refuse aussi true et false
+        raise ConfigurationError(f"« {cle} » doit être un entier positif : {valeur!r}")
+    return valeur
+
+
+def _lire_date(section: dict[str, Any], cle: str) -> date:
+    valeur = section[cle]
+    if type(valeur) is not date:
+        raise ConfigurationError(f"« {cle} » doit être une date AAAA-MM-JJ : {valeur!r}")
+    return valeur
 
 
 def _lire_montant(section: dict[str, Any], cle: str) -> Decimal:
     """Lit un montant écrit en texte (ex. "1.00") pour éviter les float."""
     try:
-        return Decimal(str(section[cle]))
-    except InvalidOperation as e:
+        montant = Decimal(_lire_texte(section, cle))
+        valider_montant(montant)
+    except (InvalidOperation, MontantInvalideError) as e:
         raise ConfigurationError(f"Montant invalide pour « {cle} » : {section[cle]!r}") from e
+    return montant

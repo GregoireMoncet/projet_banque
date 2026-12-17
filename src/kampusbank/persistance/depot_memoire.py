@@ -51,6 +51,18 @@ class DepotMemoire(Depot):
             raise KeyError(f"Utilisateur {user.id} introuvable")
         self._users[user.id] = replace(user)
 
+    def lister_users(self) -> list[User]:
+        """Renvoie des copies de tous les utilisateurs, par identifiant croissant."""
+        return [replace(u) for u in sorted(self._users.values(), key=lambda u: u.id)]
+
+    def supprimer_user(self, user_id: int) -> None:
+        """Supprime l'utilisateur et ses comptes ; l'historique est conservé."""
+        if self._users.pop(user_id, None) is None:
+            raise KeyError(f"Utilisateur {user_id} introuvable")
+        self._comptes = {
+            id_: c for id_, c in self._comptes.items() if c.proprietaire_id != user_id
+        }
+
     # ----- Comptes -----
 
     def ajouter_compte(self, compte: CompteBancaire) -> CompteBancaire:
@@ -74,11 +86,11 @@ class DepotMemoire(Depot):
 
     def comptes_du_client(self, user_id: int) -> list[CompteBancaire]:
         """Renvoie des copies des comptes du client, par identifiant croissant."""
-        return [
-            deepcopy(c)
-            for c in sorted(self._comptes.values(), key=lambda c: c.id)
-            if c.proprietaire_id == user_id
-        ]
+        return [c for c in self.lister_comptes() if c.proprietaire_id == user_id]
+
+    def lister_comptes(self) -> list[CompteBancaire]:
+        """Renvoie des copies de tous les comptes, par identifiant croissant."""
+        return [deepcopy(c) for c in sorted(self._comptes.values(), key=lambda c: c.id)]
 
     def mettre_a_jour_compte(self, compte: CompteBancaire) -> None:
         """Enregistre les modifications d'un compte existant."""
@@ -91,6 +103,10 @@ class DepotMemoire(Depot):
             raise CompteIntrouvableError()
 
     # ----- Transactions -----
+
+    def lister_transactions(self) -> list[Transaction]:
+        """Renvoie toutes les transactions, par identifiant croissant."""
+        return sorted(self._transactions.values(), key=lambda t: t.id)
 
     def transactions_du_compte(self, compte_id: int) -> list[Transaction]:
         """Renvoie les transactions de l'historique du compte (immuables)."""
