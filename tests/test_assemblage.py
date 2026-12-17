@@ -16,8 +16,8 @@ CONFIG_PROJET = Path(__file__).parent.parent / "kampusbank.toml"
 
 @pytest.fixture
 def config(tmp_path: Path) -> Configuration:
-    """Configuration du projet, mais avec un fichier de données temporaire (EC9)."""
-    return replace(charger_configuration(CONFIG_PROJET),
+    """Configuration du projet, mais toujours avec un fichier JSON temporaire (EC9)."""
+    return replace(charger_configuration(CONFIG_PROJET), type_persistance="json",
                    fichier_donnees=tmp_path / "kampusbank.json")
 
 
