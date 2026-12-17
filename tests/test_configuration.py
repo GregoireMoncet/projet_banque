@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from kampusbank.config.configuration import charger_configuration
+from kampusbank.config.configuration import ParametresMysql, charger_configuration
 from kampusbank.domaine import exceptions
 
 TOML_VALIDE = """
@@ -12,6 +12,12 @@ TOML_VALIDE = """
 type = "memoire"
 [persistance.json]
 fichier = "donnees.json"
+[persistance.mysql]
+hote = "localhost"
+port = 3306
+utilisateur = "root"
+mot_de_passe = ""
+base = "banque"
 [admin_initial]
 nom = "Admin"
 prenom = "Test"
@@ -35,6 +41,7 @@ def test_charge_les_valeurs(tmp_path: Path) -> None:
     config = charger_configuration(fichier)
     assert config.type_persistance == "memoire"
     assert config.fichier_donnees == Path("donnees.json")
+    assert config.mysql == ParametresMysql("localhost", 3306, "root", "", "banque")
     assert config.max_echecs_connexion == 3
     assert config.duree_blocage == timedelta(minutes=10)
     assert config.montant_minimum == Decimal("2.00")
@@ -81,6 +88,8 @@ def test_toml_mal_forme(tmp_path: Path) -> None:
         ("1990-01-01", '"1990"', "date_naissance"),
         ('"donnees.json"', "3", "fichier"),
         ('"memoire"', '""', "type"),
+        ("port = 3306", "port = 0", "port"),
+        ('mot_de_passe = ""', "mot_de_passe = 1234", "mot_de_passe"),
     ],
 )
 def test_valeur_invalide(tmp_path: Path, valide: str, invalide: str, cle: str) -> None:

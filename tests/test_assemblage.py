@@ -1,3 +1,4 @@
+import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -43,3 +44,12 @@ def test_admin_initial_pas_recree_au_second_lancement(config: Configuration) -> 
 def test_type_de_persistance_inconnu(config: Configuration) -> None:
     with pytest.raises(exceptions.ConfigurationError):
         construire_services(replace(config, type_persistance="papier"))
+
+
+def test_mysql_sans_pymysql_message_clair(config: Configuration,
+                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    """PyMySQL est facultatif : s'il manque, le message dit comment l'installer."""
+    monkeypatch.delitem(sys.modules, "kampusbank.persistance.depot_mysql", raising=False)
+    monkeypatch.setitem(sys.modules, "pymysql", None)  # simule l'absence du module
+    with pytest.raises(exceptions.ConfigurationError, match="pip install"):
+        creer_depot(replace(config, type_persistance="mysql"))

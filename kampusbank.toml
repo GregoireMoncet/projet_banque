@@ -1,12 +1,17 @@
 # Configuration de KampusBank (EC7) : aucune de ces valeurs n'est écrite en dur dans le code.
 
 [persistance]
-type = "json"             # "json" (fichier ci-dessous) ou "memoire" (rien n'est sauvegardé)
+type = "json"             # "json", "mysql" ou "memoire" (rien n'est sauvegardé)
 
 [persistance.json]
 fichier = "data/kampusbank.json"
 
-[persistance.mysql]
+[persistance.mysql]         # utilisé si type = "mysql" ; base créée par sql/schema.sql
+hote = "localhost"
+port = 3306
+utilisateur = "root"
+mot_de_passe = ""           # valeur par défaut de XAMPP
+base = "kampusbank"
 
 [admin_initial]
 nom = "Admin"

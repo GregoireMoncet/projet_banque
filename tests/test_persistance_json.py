@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from kampusbank.assemblage import creer_depot
 from kampusbank.domaine import exceptions
 from kampusbank.domaine.compte_bancaire import CompteBancaire
 from kampusbank.domaine.enums import StatutCompte, TypeTransaction
@@ -25,9 +26,11 @@ def fichier(tmp_path: Path) -> Path:
     return tmp_path / "data" / "banque.json"
 
 
-@pytest.fixture(params=["memoire", "json"])
+@pytest.fixture(params=["memoire", "json", "mysql"])
 def depot_teste(request: pytest.FixtureRequest, fichier: Path) -> Depot:
     """Les tests qui l'utilisent passent sur chaque implémentation (EC6)."""
+    if request.param == "mysql":
+        return creer_depot(request.getfixturevalue("config_mysql"))
     return DepotMemoire() if request.param == "memoire" else DepotJson(fichier)
 
 
@@ -59,23 +62,49 @@ def test_users(depot_teste: Depot) -> None:
 def test_supprimer_user_supprime_ses_comptes_mais_pas_l_historique(depot_teste: Depot) -> None:
     zoe = depot_teste.ajouter_user(un_user())
     compte = depot_teste.ajouter_compte(un_compte(zoe.id))
-    autre = depot_teste.ajouter_compte(un_compte(zoe.id + 1, numero=2))
+    max_ = depot_teste.ajouter_user(un_user("max@exemple.fr"))
+    autre = depot_teste.ajouter_compte(un_compte(max_.id, numero=2))
     depot_teste.enregistrer_operation([compte], [un_depot(compte)])
 
     depot_teste.supprimer_user(zoe.id)
 
-    assert depot_teste.lister_users() == []
+    assert depot_teste.lister_users() == [max_]
     assert [c.id for c in depot_teste.lister_comptes()] == [autre.id]
     assert len(depot_teste.lister_transactions()) == 1
 
 
 def test_operation_sur_compte_inconnu_n_enregistre_rien(depot_teste: Depot) -> None:
-    compte = depot_teste.ajouter_compte(un_compte())
+    compte = depot_teste.ajouter_compte(un_compte(depot_teste.ajouter_user(un_user()).id))
     compte.crediter(Decimal("10.10"))
     with pytest.raises(exceptions.CompteIntrouvableError):
         depot_teste.enregistrer_operation([compte, un_compte(numero=2)], [un_depot(compte)])
     assert depot_teste.lister_comptes()[0].solde == Decimal("0.00")
     assert depot_teste.lister_transactions() == []
+
+
+def test_virement_dans_l_historique_des_deux_comptes(depot_teste: Depot) -> None:
+    zoe = depot_teste.ajouter_user(un_user())
+    source = depot_teste.ajouter_compte(un_compte(zoe.id))
+    destinataire = depot_teste.ajouter_compte(un_compte(zoe.id, "PEL", numero=2))
+    emis, recu = depot_teste.enregistrer_operation([source, destinataire], [
+        Transaction(type=type_, montant=Decimal("5.00"), date=DATE, compte_source_id=source.id,
+                    compte_destinataire_id=destinataire.id)
+        for type_ in (TypeTransaction.VIREMENT_EMIS, TypeTransaction.VIREMENT_RECU)
+    ])
+    assert emis.id < recu.id
+    assert depot_teste.transactions_du_compte(source.id) == [emis]
+    assert depot_teste.transactions_du_compte(destinataire.id) == [recu]
+
+
+def test_modifier_ou_supprimer_un_inconnu(depot_teste: Depot) -> None:
+    with pytest.raises(KeyError):
+        depot_teste.mettre_a_jour_user(un_user())
+    with pytest.raises(KeyError):
+        depot_teste.supprimer_user(99)
+    with pytest.raises(exceptions.CompteIntrouvableError):
+        depot_teste.mettre_a_jour_compte(un_compte())
+    with pytest.raises(exceptions.CompteIntrouvableError):
+        depot_teste.supprimer_compte(99)
 
 
 # ---------- Sauvegarde et relecture ----------

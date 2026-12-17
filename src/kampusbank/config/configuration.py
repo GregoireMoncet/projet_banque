@@ -25,11 +25,23 @@ class AdminInitial:
 
 
 @dataclass(frozen=True)
+class ParametresMysql:
+    """Connexion à la base, utilisée seulement si le type de persistance est « mysql »."""
+
+    hote: str
+    port: int
+    utilisateur: str
+    mot_de_passe: str  # peut être vide (installation locale de XAMPP)
+    base: str
+
+
+@dataclass(frozen=True)
 class Configuration:
     """Paramètres de l'application lus dans kampusbank.toml (EC7)."""
 
     type_persistance: str
     fichier_donnees: Path
+    mysql: ParametresMysql
     max_echecs_connexion: int
     duree_blocage: timedelta
     montant_minimum: Decimal
@@ -52,12 +64,20 @@ def charger_configuration(chemin: Path = FICHIER_PAR_DEFAUT) -> Configuration:
 
     try:
         persistance: dict[str, Any] = donnees["persistance"]
+        mysql: dict[str, Any] = persistance["mysql"]
         securite: dict[str, Any] = donnees["securite"]
         admin: dict[str, Any] = donnees["admin_initial"]
         operations: dict[str, Any] = donnees["operations"]
         configuration = Configuration(
             type_persistance=_lire_texte(persistance, "type"),
             fichier_donnees=Path(_lire_texte(persistance["json"], "fichier")),
+            mysql=ParametresMysql(
+                hote=_lire_texte(mysql, "hote"),
+                port=_lire_entier_positif(mysql, "port"),
+                utilisateur=_lire_texte(mysql, "utilisateur"),
+                mot_de_passe=_lire_texte(mysql, "mot_de_passe", vide_accepte=True),
+                base=_lire_texte(mysql, "base"),
+            ),
             max_echecs_connexion=_lire_entier_positif(securite, "max_echecs_connexion"),
             duree_blocage=timedelta(
                 minutes=_lire_entier_positif(securite, "duree_blocage_minutes")
@@ -83,10 +103,12 @@ def charger_configuration(chemin: Path = FICHIER_PAR_DEFAUT) -> Configuration:
     return configuration
 
 
-def _lire_texte(section: dict[str, Any], cle: str) -> str:
+def _lire_texte(section: dict[str, Any], cle: str, vide_accepte: bool = False) -> str:
     valeur = section[cle]
-    if not isinstance(valeur, str) or not valeur.strip():
-        raise ConfigurationError(f"« {cle} » doit être un texte non vide : {valeur!r}")
+    if not isinstance(valeur, str):
+        raise ConfigurationError(f"« {cle} » doit être un texte : {valeur!r}")
+    if not valeur.strip() and not vide_accepte:
+        raise ConfigurationError(f"« {cle} » ne doit pas être vide")
     return valeur
 
 
