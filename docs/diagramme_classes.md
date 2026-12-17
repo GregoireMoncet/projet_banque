@@ -76,9 +76,19 @@ classDiagram
     class Depot {
         <<abstract>>
         +ajouter_user(user)* User
+        +trouver_user(user_id)* User
         +trouver_user_par_email(email)* User
+        +mettre_a_jour_user(user)*
+        +lister_users()* list
+        +supprimer_user(user_id)*
         +ajouter_compte(compte)* CompteBancaire
+        +trouver_compte(compte_id)* CompteBancaire
+        +trouver_compte_par_iban(iban)* CompteBancaire
         +comptes_du_client(user_id)* list
+        +lister_comptes()* list
+        +mettre_a_jour_compte(compte)*
+        +supprimer_compte(compte_id)*
+        +lister_transactions()* list
         +transactions_du_compte(compte_id)* list
         +enregistrer_operation(comptes, transactions)* list
     }
@@ -105,19 +115,35 @@ classDiagram
     class OperationService {
         +deposer(compte_id, montant, libelle) Transaction
         +retirer(compte_id, montant, libelle) Transaction
-        +virer(source_id, iban, montant, libelle) tuple
+        +virer(source_id, iban, montant, libelle) list
+        +virer_entre_mes_comptes(source_id, destinataire_id, montant, libelle) list
     }
     class HistoriqueService {
         +historique(compte_id, type_, debut, fin) list
     }
     class AdminService {
+        +lister_clients() list
+        +detail_client(client_id) tuple
+        +modifier_client(...) User
+        +supprimer_client(client_id)
         +rechercher_clients(nom, email, numero_compte) list
+        +lister_comptes() list
+        +comptes_du_client(client_id) list
         +bloquer_compte(compte_id)
+        +debloquer_compte(compte_id)
+        +historique_compte(compte_id) list
         +annuler_derniere_operation(compte_id) list
         +statistiques() Statistiques
     }
+    class Statistiques {
+        <<frozen>>
+        +int nb_clients
+        +int nb_comptes
+        +Decimal total_depots
+    }
+    AdminService ..> Statistiques
     Depot <|-- DepotMemoire
-    Depot <|-- DepotJson
+    DepotMemoire <|-- DepotJson
     AuthService --> Depot
     AuthService --> Session
     ClientService --> Depot
@@ -132,7 +158,7 @@ classDiagram
     AdminService --> Session
 ```
 
-## Interface (MVC)
+## Interface : contrôleurs
 
 ```mermaid
 classDiagram
@@ -167,6 +193,16 @@ classDiagram
     ControleurAdmin --> ServiceAdmin
     ControleurAuth --> Navigateur
     ControleurAdmin --> Navigateur
+```
+
+## Interface : vues
+
+```mermaid
+classDiagram
+    Application o-- VueConnexion
+    Application o-- VueInscription
+    Application o-- VueTableauBord
+    Application o-- VueAdmin
     FondTopo <|-- Page
     FondTopo <|-- CarteBancaire
     FondTopo <|-- VueConnexion
