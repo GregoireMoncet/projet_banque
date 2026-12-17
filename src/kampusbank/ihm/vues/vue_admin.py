@@ -88,14 +88,15 @@ class PageClients(Page):
             row=suite, column=1, sticky="ew", padx=("10p", 0), pady="12p"
         )
         self._comptes = Tableau(zone, {
-            "type": ("Compte", 125),
-            "iban": ("IBAN", 285),
-            "solde": ("Solde", 90),
+            "type": ("Compte", 160),
+            "iban": ("IBAN", 275),
+            "solde": ("Solde", 85),
         }, hauteur=3, a_droite={"solde"})
         self._comptes.grid(row=suite + 1, column=0, columnspan=2, sticky="nsew")
         zone.rowconfigure(suite + 1, weight=1)
 
-        self.columnconfigure((0, 1), weight=1, uniform="cartes")
+        self.columnconfigure(0, weight=9, uniform="cartes")
+        self.columnconfigure(1, weight=11, uniform="cartes")  # la place d'un IBAN entier
         self.rowconfigure(1, weight=1)
 
     def rafraichir(self) -> None:

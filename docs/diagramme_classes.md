@@ -144,6 +144,7 @@ classDiagram
     AdminService ..> Statistiques
     Depot <|-- DepotMemoire
     DepotMemoire <|-- DepotJson
+    Depot <|-- DepotMysql
     AuthService --> Depot
     AuthService --> Session
     ClientService --> Depot

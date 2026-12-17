@@ -65,7 +65,7 @@ class VueComptes(Page):
         selection = self._tableau.selection()
         self._lignes = {ligne.id: ligne for ligne in self._controleur.lister()}
         self._tableau.remplir([
-            (l.id, (l.type, l.iban, l.statut, l.solde)) for l in self._lignes.values()
+            (c.id, (c.type, c.iban, c.statut, c.solde)) for c in self._lignes.values()
         ])
         if selection in self._lignes:
             self._tableau.selectionner(selection)

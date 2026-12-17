@@ -4,7 +4,10 @@ from datetime import date
 
 @dataclass
 class User:
-    """Utilisateur de la banque : client, ou administrateur si `admin` est vrai."""
+    """Utilisateur de la banque : client, ou administrateur si admin vaut True.
+
+    L'identifiant vaut 0 tant que l'utilisateur n'est pas enregistré par un dépôt.
+    """
 
     nom: str
     prenom: str

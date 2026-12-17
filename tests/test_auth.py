@@ -99,6 +99,12 @@ def test_connexion_email_insensible_a_la_casse(auth: AuthService, client: User) 
     assert auth.connecter("ALICE@exemple.fr", MOT_DE_PASSE) == client
 
 
+def test_connexion_mot_de_passe_trop_long(auth: AuthService, client: User) -> None:
+    """bcrypt refuse plus de 72 octets : c'est un mauvais mot de passe, pas un plantage."""
+    with pytest.raises(exceptions.IdentifiantsInvalidesError):
+        auth.connecter(client.email, "A1" * 50)
+
+
 def test_connexion_mauvais_mot_de_passe(auth: AuthService, session: Session,
                                         client: User) -> None:
     with pytest.raises(exceptions.IdentifiantsInvalidesError):

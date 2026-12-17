@@ -1,9 +1,20 @@
+import os
+import re
+from collections.abc import Iterator
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
+from typing import Any
 
 import bcrypt
 import pytest
 
+from kampusbank.config.configuration import (
+    Configuration,
+    ParametresMysql,
+    charger_configuration,
+)
 from kampusbank.domaine.compte_bancaire import CompteBancaire
 from kampusbank.domaine.user import User
 from kampusbank.persistance.depot_memoire import DepotMemoire
@@ -15,6 +26,7 @@ from kampusbank.service.operation_service import OperationService
 from kampusbank.service.session import Session
 
 MOT_DE_PASSE = "Motdepasse1"
+RACINE = Path(__file__).parent.parent
 _GENSALT = bcrypt.gensalt
 
 
@@ -140,6 +152,58 @@ def compte_de_bob(auth: AuthService, session: Session, autre_client: User,
     compte = comptes.ouvrir_compte("COURANT")
     session.ouvrir(client_connecte)
     return compte
+
+
+# ---------- MySQL (facultatif) ----------
+
+
+@pytest.fixture
+def parametres_mysql() -> ParametresMysql:
+    """Serveur MySQL de test ; le test est sauté s'il n'y en a pas.
+
+    Indiquer le serveur dans la variable d'environnement KAMPUSBANK_TEST_MYSQL, sous la
+    forme utilisateur:mot_de_passe@hote:port. Seule la base kampusbank_test est utilisée :
+    elle est créée avant chaque test et supprimée après.
+    """
+    adresse = os.environ.get("KAMPUSBANK_TEST_MYSQL")
+    if not adresse:
+        pytest.skip("serveur MySQL de test non indiqué (KAMPUSBANK_TEST_MYSQL)")
+    identifiants, _, serveur = adresse.rpartition("@")
+    utilisateur, _, mot_de_passe = identifiants.partition(":")
+    hote, _, port = serveur.partition(":")
+    return ParametresMysql(hote, int(port or 3306), utilisateur, mot_de_passe, "kampusbank_test")
+
+
+@pytest.fixture
+def serveur_mysql(parametres_mysql: ParametresMysql) -> Iterator[Any]:
+    """Curseur sur la base de test, vide, créée avec sql/schema.sql."""
+    pymysql = pytest.importorskip("pymysql")
+    p = parametres_mysql
+    connexion = pymysql.connect(host=p.hote, port=p.port, user=p.utilisateur,
+                                password=p.mot_de_passe, autocommit=True)
+    with connexion, connexion.cursor() as curseur:
+        curseur.execute("DROP DATABASE IF EXISTS kampusbank_test")
+        executer_sql(curseur, RACINE / "sql" / "schema.sql")
+        yield curseur
+        curseur.execute("DROP DATABASE kampusbank_test")
+
+
+@pytest.fixture
+def config_mysql(serveur_mysql: Any, parametres_mysql: ParametresMysql) -> Configuration:
+    """Configuration du projet, dirigée vers la base de test."""
+    return replace(charger_configuration(RACINE / "kampusbank.toml"),
+                   type_persistance="mysql", mysql=parametres_mysql)
+
+
+def executer_sql(curseur: Any, script: Path) -> None:
+    """Exécute un script du projet sur la base de test au lieu de la base kampusbank."""
+    lignes = [re.sub(r"(^|\s)--\s.*", "", ligne)
+              for ligne in script.read_text(encoding="utf-8").splitlines()]
+    texte = re.sub(r"\bkampusbank;", "kampusbank_test;", "\n".join(lignes))
+    texte = texte.replace("EXISTS kampusbank ", "EXISTS kampusbank_test ")
+    for instruction in re.split(r";\s*(?:\n|$)", texte):
+        if instruction.strip():
+            curseur.execute(instruction)
 
 
 # ---------- Interface : faux navigateur pour tester les contrôleurs sans fenêtre ----------

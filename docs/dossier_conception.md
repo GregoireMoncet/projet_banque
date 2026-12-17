@@ -128,6 +128,8 @@ Les règles RG14 à RG17 sont écrites une seule fois, dans `domaine/validation.
 - les opérations et les comptes (`valider_montant`) ;
 - la lecture des montants de la configuration.
 
+Deux limites techniques s'ajoutent à ces règles : 72 octets pour un mot de passe (maximum de bcrypt) et 13 chiffres avant la virgule pour un montant (taille de la colonne MySQL).
+
 L'unicité de l'email fait exception. Elle demande d'interroger le dépôt, donc elle est vérifiée par les services et non par le domaine.
 
 ### EC6 : persistance isolée
@@ -144,23 +146,25 @@ classDiagram
     }
     Depot <|-- DepotMemoire
     DepotMemoire <|-- DepotJson
+    Depot <|-- DepotMysql
     OperationService --> Depot
     CompteService --> Depot
     AdminService --> Depot
 ```
 
 - `DepotMemoire` garde tout en mémoire et sert surtout aux tests.
-- `DepotJson` en hérite et réécrit le fichier après chaque modification.
+- `DepotJson` en hérite et réécrit le fichier après chaque modification. C'est la version par défaut.
+- `DepotMysql` est facultatif et se choisit dans `kampusbank.toml`. Chaque opération est une transaction SQL, validée ou annulée en entier.
 
 **Les objets renvoyés sont des copies.** Modifier un compte n'a aucun effet tant qu'il n'est pas enregistré. C'est la base de l'atomicité des virements (RG11) : le service modifie deux copies, puis `enregistrer_operation` enregistre les deux comptes et les deux transactions en un seul appel.
 
 **Le fichier ne peut pas être à moitié écrit.** `DepotJson` écrit dans un fichier temporaire, puis remplace l'ancien d'un coup. Si l'écriture échoue, la mémoire revient à son état précédent.
 
-Les montants sont enregistrés en texte (`"150.50"`), car un nombre JSON serait relu en `float`. Ajouter un autre stockage, comme MySQL, demande une nouvelle sous-classe et une entrée dans `FABRIQUES_DEPOT`, sans toucher aux services.
+Les montants sont enregistrés en texte (`"150.50"`), car un nombre JSON serait relu en `float`. Ajouter un autre stockage demande une nouvelle sous-classe et une entrée dans `FABRIQUES_DEPOT`. C'est ainsi que MySQL a été ajouté, sans modifier un seul service. Les mêmes tests vérifient les trois dépôts. Le modèle de la base est décrit dans `docs/mcd_mld.md`.
 
 ### EC7 : configuration externalisée
 
-`kampusbank.toml` contient les paramètres variables : type de persistance, fichier de données, administrateur initial, seuils de la RG3, montant minimum et plafond de retrait.
+`kampusbank.toml` contient les paramètres variables : type de persistance, fichier de données, connexion MySQL, administrateur initial, seuils de la RG3, montant minimum et plafond de retrait.
 
 Le module `config/configuration.py` le lit avec `tomllib` et produit un objet `Configuration` immuable. Toutes les valeurs sont vérifiées au démarrage. Si l'une d'elles est absente ou incorrecte, l'application s'arrête avec un message qui nomme le paramètre à corriger. Les montants y sont écrits en texte, pour être lus en `Decimal` sans passer par `float`.
 
@@ -204,18 +208,20 @@ Chaque règle de gestion a au moins un test qui porte son numéro, par exemple `
 | --- | --- | --- |
 | RG1 à RG3 | Mots de passe, accès, blocage après 5 échecs | `test_auth.py`, `test_admin.py` |
 | RG4 à RG7 | IBAN, plusieurs comptes, suppression, blocage | `test_comptes.py`, `test_compte_service.py` |
-| RG8 à RG11 | Dépôt, retrait, virement, atomicité | `test_operations.py`, `test_persistance_json.py` |
+| RG8 à RG11 | Dépôt, retrait, virement, atomicité | `test_operations.py`, `test_persistance_json.py`, `test_persistance_mysql.py` |
 | RG12 | Historique et filtres | `test_historique.py`, `test_operations.py` |
 | RG13 | Annulation | `test_admin.py` |
 | RG14 à RG17 | Validation des données | `test_validation.py`, `test_auth.py` |
 
 Les tests sont indépendants : chacun reçoit des objets neufs, fournis par les *fixtures* de `conftest.py`. Le vrai fichier de données n'est jamais utilisé, car les tests de sauvegarde écrivent dans `tmp_path`. Une fausse horloge permet de tester le blocage de 15 minutes sans attendre.
 
+Les tests MySQL sont sautés s'il n'y a pas de serveur. Ils n'utilisent qu'une base temporaire.
+
 `test_vues.py` complète l'ensemble. Il ouvre la vraie fenêtre, remplit les champs et clique sur les boutons, de l'inscription jusqu'à l'annulation d'une opération par l'administrateur.
 
 ### EC10 : lisibilité
 
-Le code suit la PEP 8. Il est annoté partout et vérifié par `mypy` en mode `strict`. Les classes et les méthodes publiques ont une docstring courte, qui cite la règle concernée quand il y en a une. Les noms sont en français, comme dans le cahier des charges : on retrouve dans le code les mots de l'énoncé.
+Le code suit la PEP 8. Il est annoté partout et vérifié par `mypy` en mode `strict` et par `ruff`. Les classes et les méthodes publiques ont une docstring courte, qui cite la règle concernée quand il y en a une. Les noms sont en français, comme dans le cahier des charges : on retrouve dans le code les mots de l'énoncé.
 
 ## 3. Choix à expliquer
 

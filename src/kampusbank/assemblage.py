@@ -33,10 +33,24 @@ from kampusbank.service.historique_service import HistoriqueService
 from kampusbank.service.operation_service import OperationService
 from kampusbank.service.session import Session
 
+
+def _creer_depot_mysql(config: Configuration) -> Depot:
+    """Import tardif : PyMySQL n'est nécessaire que si MySQL est choisi."""
+    try:
+        from kampusbank.persistance.depot_mysql import DepotMysql
+    except ImportError as e:
+        raise ConfigurationError(
+            'PyMySQL n\'est pas installé : python -m pip install -e ".[mysql]"'
+        ) from e
+    p = config.mysql
+    return DepotMysql(p.hote, p.port, p.utilisateur, p.mot_de_passe, p.base)
+
+
 # Ajouter un type de persistance = ajouter une entrée ici (EC6).
 FABRIQUES_DEPOT: dict[str, Callable[[Configuration], Depot]] = {
     "memoire": lambda _config: DepotMemoire(),
     "json": lambda config: DepotJson(config.fichier_donnees),
+    "mysql": _creer_depot_mysql,
 }
 
 

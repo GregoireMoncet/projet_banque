@@ -6,6 +6,8 @@ Application de gestion bancaire (Python 3.12+, Tkinter), par Tom Galvan et Romai
 
 - [Dossier de conception](docs/dossier_conception.md) ([PDF](docs/dossier_conception.pdf))
 - [Diagramme de classes UML](docs/diagramme_classes.md) ([PDF](docs/diagramme_classes.pdf))
+- [MCD et MLD](docs/mcd_mld.md), [schéma SQL](sql/schema.sql), [données de test](sql/donnees_test.sql)
+- [Préparation de la présentation](docs/presentation.md) ([PDF](docs/presentation.pdf))
 
 ## Installation
 
@@ -47,12 +49,30 @@ python -m ruff check .
 ```
 
 Les tests d'une seule règle de gestion se lancent avec `-k`, par exemple
-`python -m pytest -k rg13`.
+`python -m pytest -k rg13`. Ceux qui demandent un serveur MySQL sont sautés par défaut.
 
 ## Configuration
 
 Tous les paramètres sont dans `kampusbank.toml` : type de persistance, fichier de données,
-administrateur initial, seuils de blocage après échecs de connexion (RG3).
+connexion MySQL, administrateur initial, seuils de blocage après échecs de connexion (RG3),
+montant minimum et plafond de retrait.
+
+## Utiliser MySQL (facultatif)
+
+1. Installer le connecteur : `python -m pip install -e ".[mysql]"`
+2. Créer la base : `mysql -u root -p -e "source sql/schema.sql"`, ou importer le fichier dans
+   phpMyAdmin.
+3. Dans `kampusbank.toml`, mettre `type = "mysql"` et compléter `[persistance.mysql]`.
+4. Remplir la base avec `python -m kampusbank.demonstration`, ou en important
+   `sql/donnees_test.sql` (pas les deux).
+
+Pour lancer aussi les tests MySQL, indiquer un serveur. Ils n'utilisent que la base
+`kampusbank_test`, créée puis supprimée à chaque test :
+
+```powershell
+$env:KAMPUSBANK_TEST_MYSQL = "root:@localhost:3306"    # utilisateur:mot_de_passe@hote:port
+python -m pytest
+```
 
 ## Architecture
 
@@ -60,7 +80,7 @@ administrateur initial, seuils de blocage après échecs de connexion (RG3).
 src/kampusbank/
 ├── domaine/      modèle métier, exceptions, validation (ni tkinter ni json)
 ├── service/      règles de gestion : authentification, session (contrôle d'accès)
-├── persistance/  classe abstraite Depot et ses implémentations
+├── persistance/  classe abstraite Depot ; versions mémoire, JSON et MySQL
 ├── ihm/          interface Tkinter en MVC (vues + contrôleurs)
 ├── config/       lecture de kampusbank.toml
 ├── assemblage.py     création et injection des dépendances
