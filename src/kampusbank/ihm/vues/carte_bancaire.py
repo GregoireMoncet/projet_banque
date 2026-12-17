@@ -18,15 +18,27 @@ class CarteBancaire(FondTopo):
         textes: tuple[tuple[str, int, int, Literal["nw", "ne", "w", "sw"], str, str], ...] = (
             # (champ affiché, x, y, ancre, police, couleur)
             ("type", 20, 18, "nw", theme.TEXTE_GRAS, theme.PAPIER),
-            ("statut", 320, 18, "ne", theme.CODE, theme.GRIS_CLAIR),
-            ("solde", 20, 98, "w", theme.CHIFFRE, theme.PAPIER),
+            ("statut", 320, 18, "ne", theme.TEXTE, theme.GRIS_CLAIR),
+            ("solde", 20, 114, "w", theme.CHIFFRE, theme.PAPIER),
             ("iban", 20, 160, "sw", theme.CODE, theme.PAPIER),
-            ("date_creation", 20, 186, "sw", theme.CODE, theme.GRIS_CLAIR),
+            ("date_creation", 20, 186, "sw", theme.TEXTE, theme.GRIS_CLAIR),
         )
+        self._dessiner_puce(20 * zoom, 50 * zoom, zoom)
         self._textes = {
             champ: self.create_text(x * zoom, y * zoom, anchor=ancre, font=police, fill=couleur)
             for champ, x, y, ancre, police, couleur in textes
         }
+
+    def _dessiner_puce(self, x: float, y: float, zoom: float) -> None:
+        largeur, hauteur = 40 * zoom, 29 * zoom
+        self.create_rectangle(x, y, x + largeur, y + hauteur, fill=theme.OR, outline="")
+        for part in (0.33, 0.67):
+            self.create_line(x, y + hauteur * part, x + largeur, y + hauteur * part,
+                             fill=theme.ENCRE)
+            self.create_line(x + largeur * part, y, x + largeur * part, y + hauteur,
+                             fill=theme.ENCRE)
+        self.create_rectangle(x + largeur * 0.33, y + hauteur * 0.2, x + largeur * 0.67,
+                              y + hauteur * 0.8, fill=theme.OR, outline=theme.ENCRE)
 
     def afficher(self, ligne: LigneCompte | None) -> None:
         """Affiche un compte, ou une carte vide s'il n'y en a pas."""
