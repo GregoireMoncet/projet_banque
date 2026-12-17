@@ -80,7 +80,7 @@ class Application(tk.Tk):
         ecran_l, ecran_h = self.winfo_screenwidth(), self.winfo_screenheight()
         l_px, h_px = min(round(largeur * zoom), ecran_l), min(round(hauteur * zoom), ecran_h - 90)
         self.geometry(f"{l_px}x{h_px}+{(ecran_l - l_px) // 2}+{(ecran_h - 90 - h_px) // 2}")
-        self.minsize(min(round(1080 * zoom), l_px), min(round(660 * zoom), h_px))
+        self.minsize(min(round(1120 * zoom), l_px), min(round(660 * zoom), h_px))
 
     def _remplacer_vue(self, vue: tk.Widget) -> None:
         if self._vue is not None:

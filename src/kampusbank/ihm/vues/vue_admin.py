@@ -88,8 +88,8 @@ class PageClients(Page):
             row=suite, column=1, sticky="ew", padx=("10p", 0), pady="12p"
         )
         self._comptes = Tableau(zone, {
-            "type": ("Compte", 130),
-            "iban": ("IBAN", 265),
+            "type": ("Compte", 125),
+            "iban": ("IBAN", 285),
             "solde": ("Solde", 90),
         }, hauteur=3, a_droite={"solde"})
         self._comptes.grid(row=suite + 1, column=0, columnspan=2, sticky="nsew")
