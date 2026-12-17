@@ -80,6 +80,18 @@ class LigneClient:
     telephone: str
 
 
+@dataclass(frozen=True)
+class LigneCompteAdmin:
+    """Un compte et son titulaire, prêts à afficher pour l'administrateur."""
+
+    id: int
+    titulaire: str
+    type: str
+    iban: str
+    solde: str
+    statut: str
+
+
 def formater_montant(montant: Decimal, signe: bool = False) -> str:
     """1234.5 -> « 1 234,50 € » (« +1 234,50 € » avec signe=True)."""
     texte = f"{abs(montant):,.2f}".replace(",", " ").replace(".", ",")
@@ -142,4 +154,16 @@ def ligne_client(client: User) -> LigneClient:
         prenom=client.prenom,
         email=client.email,
         telephone=client.telephone,
+    )
+
+
+def ligne_compte_admin(compte: CompteBancaire, titulaires: dict[int, str]) -> LigneCompteAdmin:
+    """Prépare un compte ; `titulaires` associe l'id de chaque client à son nom."""
+    return LigneCompteAdmin(
+        id=compte.id,
+        titulaire=titulaires.get(compte.proprietaire_id, f"Utilisateur {compte.proprietaire_id}"),
+        type=compte.libelle(),
+        iban=compte.iban,
+        solde=formater_montant(compte.solde),
+        statut=LIBELLES_STATUT[compte.statut],
     )
