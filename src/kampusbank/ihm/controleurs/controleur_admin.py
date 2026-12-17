@@ -1,3 +1,4 @@
+from kampusbank.domaine import validation
 from kampusbank.domaine.exceptions import KampusBankError
 from kampusbank.ihm.controleurs.navigation import Navigateur
 from kampusbank.ihm.controleurs.presentation import (
@@ -44,3 +45,29 @@ class ControleurAdmin:
             self._navigateur.afficher_erreur(str(e))
             return None
         return fiche_profil(client)
+
+    def modifier_client(self, client_id: int | None, nom: str, prenom: str, email: str,
+                        telephone: str, adresse: str, date_naissance: str) -> bool:
+        """Enregistre les informations saisies ; renvoie True en cas de succès."""
+        if client_id is None:
+            return self._erreur("Sélectionnez d'abord un client")
+        try:
+            self._admin.modifier_client(
+                client_id,
+                nom=nom,
+                prenom=prenom,
+                email=email,
+                telephone=telephone.strip(),
+                adresse=adresse,
+                date_naissance=validation.convertir_date(date_naissance),
+            )
+        except KampusBankError as e:
+            return self._erreur(str(e))
+        self._navigateur.afficher_info("Client mis à jour")
+        return True
+
+    # ----- interne -----
+
+    def _erreur(self, message: str) -> bool:
+        self._navigateur.afficher_erreur(message)
+        return False

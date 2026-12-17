@@ -163,3 +163,25 @@ def test_fiche_client(ctrl: ControleurAdmin, nav: FauxNavigateur) -> None:
     assert (fiche.nom, fiche.date_naissance) == ("Dupont", "17/05/2000")
     assert ctrl.fiche_client(99) is None
     assert nav.erreurs == ["Client introuvable"]
+
+
+def modifier(ctrl: ControleurAdmin, client_id: int | None, naissance: str = "17/05/2000") -> bool:
+    return ctrl.modifier_client(client_id, "Durand", "Alice", "alice@exemple.fr",
+                                " 0612345678 ", "1 rue de Paris", naissance)
+
+
+def test_modifier_client(ctrl: ControleurAdmin, service: FauxServiceAdmin,
+                         nav: FauxNavigateur) -> None:
+    assert modifier(ctrl, 2)
+    assert service.clients[2].nom == "Durand"
+    assert service.clients[2].telephone == "0612345678"
+    assert nav.infos == ["Client mis à jour"]
+
+
+def test_modifier_client_saisie_refusee(ctrl: ControleurAdmin, service: FauxServiceAdmin,
+                                        nav: FauxNavigateur) -> None:
+    assert not modifier(ctrl, 2, naissance="2000-05-17")
+    assert not modifier(ctrl, None)
+    assert "JJ/MM/AAAA" in nav.erreurs[0]
+    assert nav.erreurs[1] == "Sélectionnez d'abord un client"
+    assert service.clients[2].nom == "Dupont"
