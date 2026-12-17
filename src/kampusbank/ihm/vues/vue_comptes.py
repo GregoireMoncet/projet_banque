@@ -4,6 +4,7 @@ from tkinter import ttk
 
 from kampusbank.ihm.controleurs.controleur_compte import ControleurCompte
 from kampusbank.ihm.controleurs.presentation import LigneCompte
+from kampusbank.ihm.vues import theme
 from kampusbank.ihm.vues.carte_bancaire import CarteBancaire
 from kampusbank.ihm.vues.widgets import MARGE, Carte, Page, Tableau
 
@@ -17,6 +18,12 @@ class VueComptes(Page):
         self._controleur = controleur
         self._apres_modification = apres_modification
         self._lignes: dict[int, LigneCompte] = {}
+
+        self.create_text(0, 0, anchor="se", tags="total", font=theme.CHIFFRE,
+                         fill=theme.ENCRE)
+        self.create_text(0, 0, anchor="ne", tags="total_libelle", font=theme.TEXTE,
+                         fill=theme.GRIS, text="Solde total")
+        self.bind("<Configure>", lambda _e: self._placer_total(), add="+")
 
         liste = Carte(self)
         liste.grid(row=1, column=0, sticky="nsew", padx=MARGE, pady=(0, MARGE))
@@ -65,6 +72,12 @@ class VueComptes(Page):
         elif self._lignes:
             self._tableau.selectionner(next(iter(self._lignes)))
         self._afficher_detail()
+        self.itemconfigure("total", text=self._controleur.solde_total())
+
+    def _placer_total(self) -> None:
+        droite = self.winfo_width() - self.winfo_fpixels(MARGE)
+        self.coords("total_libelle", droite, self.winfo_fpixels("12p"))
+        self.coords("total", droite, self.winfo_fpixels("62p"))
 
     def _afficher_detail(self) -> None:
         self._carte.afficher(self._lignes.get(self._tableau.selection() or 0))
