@@ -4,6 +4,8 @@ from datetime import date
 
 @dataclass
 class User:
+    """Utilisateur de la banque : client, ou administrateur si `admin` est vrai."""
+
     nom: str
     prenom: str
     email: str
