@@ -185,3 +185,22 @@ def test_modifier_client_saisie_refusee(ctrl: ControleurAdmin, service: FauxServ
     assert "JJ/MM/AAAA" in nav.erreurs[0]
     assert nav.erreurs[1] == "Sélectionnez d'abord un client"
     assert service.clients[2].nom == "Dupont"
+
+
+def test_supprimer_client_apres_confirmation(ctrl: ControleurAdmin, service: FauxServiceAdmin,
+                                             nav: FauxNavigateur) -> None:
+    nav.reponse = False
+    assert not ctrl.supprimer_client(3)
+    assert 3 in service.clients
+    nav.reponse = True
+    assert ctrl.supprimer_client(3)
+    assert 3 not in service.clients
+    assert "Bob Martin" in nav.questions[0]
+
+
+def test_supprimer_client_sans_selection_ou_inconnu(ctrl: ControleurAdmin,
+                                                    nav: FauxNavigateur) -> None:
+    assert not ctrl.supprimer_client(None)
+    assert not ctrl.supprimer_client(99)
+    assert nav.erreurs == ["Sélectionnez d'abord un client", "Client introuvable"]
+    assert nav.questions == []

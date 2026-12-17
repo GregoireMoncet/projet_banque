@@ -66,6 +66,23 @@ class ControleurAdmin:
         self._navigateur.afficher_info("Client mis à jour")
         return True
 
+    def supprimer_client(self, client_id: int | None) -> bool:
+        """Supprime un client après confirmation ; renvoie True s'il a été supprimé."""
+        if client_id is None:
+            return self._erreur("Sélectionnez d'abord un client")
+        try:
+            client, comptes = self._admin.detail_client(client_id)
+            if not self._navigateur.confirmer(
+                f"Supprimer définitivement {client.prenom} {client.nom} "
+                f"(comptes bancaires : {len(comptes)}) ?"
+            ):
+                return False
+            self._admin.supprimer_client(client_id)
+        except KampusBankError as e:
+            return self._erreur(str(e))
+        self._navigateur.afficher_info("Client supprimé")
+        return True
+
     # ----- interne -----
 
     def _erreur(self, message: str) -> bool:
