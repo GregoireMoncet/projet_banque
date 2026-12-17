@@ -12,6 +12,7 @@ from kampusbank.domaine.compte_bancaire import CompteBancaire
 from kampusbank.domaine.enums import StatutCompte, TypeTransaction
 from kampusbank.domaine.transaction import Transaction
 from kampusbank.domaine.user import User
+from kampusbank.ihm.controleurs.service_admin import Statistiques
 
 LIBELLES_TRANSACTION: dict[TypeTransaction, str] = {
     TypeTransaction.DEPOT: "Dépôt",
@@ -92,6 +93,15 @@ class LigneCompteAdmin:
     statut: str
 
 
+@dataclass(frozen=True)
+class FicheStatistiques:
+    """Chiffres clés de la banque, prêts à afficher."""
+
+    nb_clients: str
+    nb_comptes: str
+    total_depots: str
+
+
 def formater_montant(montant: Decimal, signe: bool = False) -> str:
     """1234.5 -> « 1 234,50 € » (« +1 234,50 € » avec signe=True)."""
     texte = f"{abs(montant):,.2f}".replace(",", " ").replace(".", ",")
@@ -166,4 +176,13 @@ def ligne_compte_admin(compte: CompteBancaire, titulaires: dict[int, str]) -> Li
         iban=compte.iban,
         solde=formater_montant(compte.solde),
         statut=LIBELLES_STATUT[compte.statut],
+    )
+
+
+def fiche_statistiques(statistiques: Statistiques) -> FicheStatistiques:
+    """Prépare les chiffres clés pour l'affichage."""
+    return FicheStatistiques(
+        nb_clients=str(statistiques.nb_clients),
+        nb_comptes=str(statistiques.nb_comptes),
+        total_depots=formater_montant(statistiques.total_depots),
     )
