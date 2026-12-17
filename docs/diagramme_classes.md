@@ -1,8 +1,5 @@
 # Diagramme de classes
 
-`AdminService` et `DepotJson` sont développés côté back (jalon 3) ; ils figurent ici d'après
-le contrat `ServiceAdmin` et la classe abstraite `Depot`.
-
 ## Domaine
 
 ```mermaid
@@ -144,19 +141,15 @@ classDiagram
         +afficher_connexion()
         +afficher_inscription()
         +afficher_espace_client()
+        +afficher_espace_admin()
         +afficher_erreur(message)
         +afficher_info(message)
         +confirmer(message) bool
     }
-    class NavigateurAdmin {
-        <<protocol>>
-        +afficher_espace_admin()
-    }
     class ServiceAdmin {
         <<protocol>>
     }
-    Navigateur <|-- NavigateurAdmin
-    NavigateurAdmin <|.. Application
+    Navigateur <|.. Application
     ServiceAdmin <|.. AdminService
     Application --> Controleurs
     Controleurs *-- ControleurAuth
