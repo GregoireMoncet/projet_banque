@@ -241,3 +241,12 @@ def test_bloquer_sans_selection_ou_inconnu(ctrl: ControleurAdmin, nav: FauxNavig
     assert not ctrl.bloquer_compte(None)
     assert not ctrl.debloquer_compte(99)
     assert nav.erreurs == ["Sélectionnez d'abord un compte", "Compte introuvable"]
+
+
+def test_historique_compte(ctrl: ControleurAdmin, nav: FauxNavigateur) -> None:
+    (ligne,) = ctrl.historique_compte(10)
+    assert (ligne.type, ligne.montant, ligne.libelle) == ("Dépôt", "+500,00 €", "Salaire")
+    assert ctrl.historique_compte(11) == []
+    assert nav.erreurs == []
+    assert ctrl.historique_compte(99) == []
+    assert nav.erreurs == ["Compte introuvable"]

@@ -7,9 +7,11 @@ from kampusbank.ihm.controleurs.presentation import (
     FicheProfil,
     LigneClient,
     LigneCompteAdmin,
+    LigneTransaction,
     fiche_profil,
     ligne_client,
     ligne_compte_admin,
+    ligne_transaction,
 )
 from kampusbank.ihm.controleurs.service_admin import ServiceAdmin
 
@@ -109,6 +111,17 @@ class ControleurAdmin:
     def debloquer_compte(self, compte_id: int | None) -> bool:
         """Débloque un compte."""
         return self._changer_statut(compte_id, self._admin.debloquer_compte, "Compte débloqué")
+
+    def historique_compte(self, compte_id: int) -> list[LigneTransaction]:
+        """Transactions d'un compte, de la plus récente à la plus ancienne."""
+        try:
+            transactions = self._admin.historique_compte(compte_id)
+            ibans = {c.id: c.iban for c in self._admin.lister_comptes()}
+        except KampusBankError as e:
+            self._navigateur.afficher_erreur(str(e))
+            return []
+        recentes = sorted(transactions, key=lambda t: (t.date, t.id), reverse=True)
+        return [ligne_transaction(t, ibans) for t in recentes]
 
     # ----- interne -----
 
