@@ -204,3 +204,26 @@ def test_supprimer_client_sans_selection_ou_inconnu(ctrl: ControleurAdmin,
     assert not ctrl.supprimer_client(99)
     assert nav.erreurs == ["Sélectionnez d'abord un client", "Client introuvable"]
     assert nav.questions == []
+
+
+# ---------- Comptes ----------
+
+
+def test_lister_comptes_avec_titulaire(ctrl: ControleurAdmin) -> None:
+    lignes = ctrl.lister_comptes()
+    assert [(c.id, c.titulaire, c.solde) for c in lignes] == [
+        (10, "Alice Dupont", "500,00 €"), (11, "Bob Martin", "0,00 €"),
+    ]
+
+
+def test_lister_comptes_d_un_client(ctrl: ControleurAdmin, service: FauxServiceAdmin) -> None:
+    assert [c.id for c in ctrl.lister_comptes(3)] == [11]
+    del service.clients[3]  # titulaire absent de la liste des clients (ex. administrateur)
+    assert ctrl.lister_comptes(3)[0].titulaire == "Utilisateur 3"
+
+
+def test_lister_comptes_refuse(ctrl: ControleurAdmin, service: FauxServiceAdmin,
+                               nav: FauxNavigateur) -> None:
+    service.refuser = True
+    assert ctrl.lister_comptes() == []
+    assert nav.erreurs == ["Accès refusé"]

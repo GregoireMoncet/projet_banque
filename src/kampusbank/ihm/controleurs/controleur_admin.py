@@ -4,8 +4,10 @@ from kampusbank.ihm.controleurs.navigation import Navigateur
 from kampusbank.ihm.controleurs.presentation import (
     FicheProfil,
     LigneClient,
+    LigneCompteAdmin,
     fiche_profil,
     ligne_client,
+    ligne_compte_admin,
 )
 from kampusbank.ihm.controleurs.service_admin import ServiceAdmin
 
@@ -82,6 +84,21 @@ class ControleurAdmin:
             return self._erreur(str(e))
         self._navigateur.afficher_info("Client supprimé")
         return True
+
+    # ----- Comptes -----
+
+    def lister_comptes(self, client_id: int | None = None) -> list[LigneCompteAdmin]:
+        """Tous les comptes, ou seulement ceux d'un client."""
+        try:
+            if client_id is None:
+                comptes = self._admin.lister_comptes()
+            else:
+                comptes = self._admin.comptes_du_client(client_id)
+            titulaires = {c.id: f"{c.prenom} {c.nom}" for c in self._admin.lister_clients()}
+        except KampusBankError as e:
+            self._navigateur.afficher_erreur(str(e))
+            return []
+        return [ligne_compte_admin(c, titulaires) for c in comptes]
 
     # ----- interne -----
 
