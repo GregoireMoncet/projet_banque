@@ -16,14 +16,16 @@ class VueConnexion(FondTopo):
         self._email = tk.StringVar()
         self._mot_de_passe = tk.StringVar()
 
-        self.create_text(0, 0, text="Kampus", anchor="sw", font=theme.GEANT_SERIF,
-                         fill=theme.ENCRE, tags="haut")
-        self.create_text(0, 0, text="BANK", anchor="nw", font=theme.GEANT_SANS,
-                         fill=theme.ENCRE, tags="bas")
-        self.bind("<Configure>", lambda _e: self._placer_logo(), add="+")
+        self._panneau = FondTopo(self, sombre=True)
+        self._panneau.place(relwidth=0.5, relheight=1)
+        self._panneau.create_text(0, 0, text="Kampus", anchor="sw", font=theme.GEANT_SERIF,
+                                  fill="white", tags="haut")
+        self._panneau.create_text(0, 0, text="BANK", anchor="nw", font=theme.GEANT_SANS,
+                                  fill="white", tags="bas")
+        self._panneau.bind("<Configure>", lambda _e: self._placer_logo(), add="+")
 
         carte = Carte(self, "Connexion")
-        carte.place(relx=0.94, rely=0.5, anchor="e", width="290p")
+        carte.place(relx=0.75, rely=0.5, anchor="center", width="290p")
         formulaire = carte.corps
         formulaire.columnconfigure(0, weight=1)
         champ_email = ttk.Entry(formulaire, textvariable=self._email)
@@ -42,8 +44,8 @@ class VueConnexion(FondTopo):
 
     def _placer_logo(self) -> None:
         gauche, milieu = self.winfo_width() * 0.07, self.winfo_height() / 2
-        self.coords("haut", gauche, milieu + self.winfo_fpixels("14p"))
-        self.coords("bas", gauche, milieu - self.winfo_fpixels("10p"))
+        self._panneau.coords("haut", gauche, milieu + self.winfo_fpixels("14p"))
+        self._panneau.coords("bas", gauche, milieu - self.winfo_fpixels("10p"))
 
     def _connecter(self) -> None:
         mot_de_passe = self._mot_de_passe.get()
