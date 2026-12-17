@@ -1,13 +1,12 @@
 # KampusBank
 
-Application de gestion bancaire (Python 3.12+, Tkinter), par Tom Galvan et Romain Lautard.
+Application de gestion bancaire (Python 3.12+, Tkinter), par Tom Galvan, Romain Lautard, Gregoire Moncet, Yona Auerbach.
 
 ![Page des comptes d'un client](docs/captures/comptes.png)
 
 - [Dossier de conception](docs/dossier_conception.md) ([PDF](docs/dossier_conception.pdf))
 - [Diagramme de classes UML](docs/diagramme_classes.md) ([PDF](docs/diagramme_classes.pdf))
 - [MCD et MLD](docs/mcd_mld.md), [schéma SQL](sql/schema.sql), [données de test](sql/donnees_test.sql)
-- [Préparation de la présentation](docs/presentation.md) ([PDF](docs/presentation.pdf))
 
 ## Installation
 
