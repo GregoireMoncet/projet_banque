@@ -1,7 +1,8 @@
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox
 
 from kampusbank.ihm.controleurs.ensemble import Controleurs
+from kampusbank.ihm.vues import theme
 from kampusbank.ihm.vues.vue_connexion import VueConnexion
 from kampusbank.ihm.vues.vue_inscription import VueInscription
 from kampusbank.ihm.vues.vue_tableau_bord import VueTableauBord
@@ -11,12 +12,14 @@ class Application(tk.Tk):
     """Fenêtre principale : affiche un écran à la fois (implémente Navigateur)."""
 
     def __init__(self, titre: str = "KampusBank") -> None:
+        theme.activer_haute_resolution()
         super().__init__()
         self.title(titre)
-        self.minsize(480, 420)
-        ttk.Style(self).configure("Titre.TLabel", font=("Segoe UI", 18, "bold"))
+        self._polices = theme.installer(self)
+        self.configure(background=theme.PAPIER)
+        self._dimensionner(largeur=1180, hauteur=760)
         self._controleurs: Controleurs | None = None
-        self._vue: ttk.Frame | None = None
+        self._vue: tk.Widget | None = None
 
     def brancher(self, controleurs: Controleurs) -> None:
         """Relie les contrôleurs à la fenêtre (appelé par l'assemblage)."""
@@ -26,18 +29,15 @@ class Application(tk.Tk):
 
     def afficher_connexion(self) -> None:
         """Affiche l'écran de connexion."""
-        self._remplacer_vue(VueConnexion(self, self._ctrl().auth), plein_ecran=False)
-        self.geometry("")  # la fenêtre reprend la taille de son contenu
+        self._remplacer_vue(VueConnexion(self, self._ctrl().auth))
 
     def afficher_inscription(self) -> None:
         """Affiche l'écran d'inscription."""
-        self._remplacer_vue(VueInscription(self, self._ctrl().auth), plein_ecran=False)
-        self.geometry("")
+        self._remplacer_vue(VueInscription(self, self._ctrl().auth))
 
     def afficher_espace_client(self) -> None:
         """Affiche l'espace de l'utilisateur connecté."""
-        self._remplacer_vue(VueTableauBord(self, self._ctrl()), plein_ecran=True)
-        self.geometry("900x680")
+        self._remplacer_vue(VueTableauBord(self, self._ctrl()))
 
     def afficher_erreur(self, message: str) -> None:
         """Affiche une boîte de dialogue d'erreur."""
@@ -58,11 +58,16 @@ class Application(tk.Tk):
             raise RuntimeError("Contrôleurs non branchés : appeler brancher() d'abord")
         return self._controleurs
 
-    def _remplacer_vue(self, vue: ttk.Frame, plein_ecran: bool) -> None:
+    def _dimensionner(self, largeur: int, hauteur: int) -> None:
+        """Centre la fenêtre, à l'échelle de l'écran et sans en dépasser."""
+        zoom = theme.echelle(self)
+        ecran_l, ecran_h = self.winfo_screenwidth(), self.winfo_screenheight()
+        l_px, h_px = min(round(largeur * zoom), ecran_l), min(round(hauteur * zoom), ecran_h - 90)
+        self.geometry(f"{l_px}x{h_px}+{(ecran_l - l_px) // 2}+{(ecran_h - 90 - h_px) // 2}")
+        self.minsize(min(round(980 * zoom), l_px), min(round(660 * zoom), h_px))
+
+    def _remplacer_vue(self, vue: tk.Widget) -> None:
         if self._vue is not None:
             self._vue.destroy()
         self._vue = vue
-        if plein_ecran:
-            vue.pack(fill="both", expand=True)
-        else:
-            vue.pack(expand=True)
+        vue.pack(fill="both", expand=True)
